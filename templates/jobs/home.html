@@ -1,0 +1,667 @@
+{% extends 'base.html' %}
+{% block title %}JobPortal – Find Your Dream Career{% endblock %}
+{% block extra_css %}
+<style>
+    .hero { background: var(--ink); padding: 100px 0 80px; position: relative; overflow: hidden; }
+    .hero::before { content:''; position:absolute; top:-100px; right:-100px; width:500px; height:500px; background:radial-gradient(circle,rgba(255,77,0,0.15) 0%,transparent 70%); border-radius:50%; }
+    .hero::after { content:''; position:absolute; bottom:-50px; left:10%; width:300px; height:300px; background:radial-gradient(circle,rgba(0,200,150,0.1) 0%,transparent 70%); border-radius:50%; }
+    .hero-inner { max-width:1280px; margin:0 auto; padding:0 24px; position:relative; z-index:1; }
+    .hero-tag { display:inline-flex; align-items:center; gap:8px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.12); color:rgba(255,255,255,0.8); padding:6px 14px; border-radius:100px; font-size:13px; font-weight:500; margin-bottom:24px; }
+    .hero-tag .pulse { width:8px; height:8px; background:var(--green); border-radius:50%; animation:pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.6;transform:scale(0.85)} }
+    .hero h1 { color:var(--white); font-size:clamp(40px,5vw,68px); font-weight:800; line-height:1.1; margin-bottom:20px; }
+    .hero h1 em { color:var(--accent); font-style:normal; }
+    .hero-sub { color:rgba(255,255,255,0.6); font-size:18px; max-width:520px; margin-bottom:40px; line-height:1.7; }
+    .hero-cta { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:60px; }
+    .hero-stats { display:flex; gap:48px; flex-wrap:wrap; }
+    .hero-stat .num { font-family:'Syne',sans-serif; font-size:32px; font-weight:800; color:var(--white); }
+    .hero-stat .label { color:rgba(255,255,255,0.5); font-size:13px; margin-top:2px; }
+
+    .search-section { max-width:1280px; margin:-30px auto 0; padding:0 24px; position:relative; z-index:10; }
+    .search-box { background:var(--white); border-radius:20px; padding:20px; box-shadow:var(--shadow-lg); display:flex; gap:12px; align-items:center; }
+    .search-field { flex:1; display:flex; align-items:center; gap:10px; padding:12px 16px; background:var(--surface); border-radius:12px; border:1.5px solid transparent; transition:border-color 0.2s; }
+    .search-field:focus-within { border-color:var(--ink); }
+    .search-field i { color:var(--text-muted); font-size:15px; }
+    .search-field input { border:none; background:transparent; outline:none; font-family:'DM Sans',sans-serif; font-size:14px; color:var(--ink); width:100%; }
+    .search-field input::placeholder { color:var(--text-muted); }
+    .search-divider { width:1px; height:40px; background:var(--border); }
+
+    /* CATEGORIES */
+    .category-grid {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 14px;
+    }
+    .category-card {
+        background: var(--white);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 20px 12px 16px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.2s;
+        text-decoration: none;
+        color: inherit;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+    }
+    .category-card:hover { border-color: var(--ink); transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,0.08); }
+    .category-icon {
+        width: 52px; height: 52px;
+        border-radius: 14px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 20px;
+        transition: all 0.2s;
+    }
+    .category-name { font-size: 13px; font-weight: 600; line-height: 1.35; color: var(--ink); }
+
+    /* Icon color themes matching screenshot */
+    .ic-blue   { background: #e8f0fe; color: #3b5bdb; }
+    .ic-green  { background: #e6f9f1; color: #1a9e5c; }
+    .ic-purple { background: #f0ebff; color: #7c3aed; }
+    .ic-red    { background: #fee8e8; color: #d63031; }
+    .ic-yellow { background: #fff8e1; color: #b7860f; }
+    .ic-pink   { background: #fde8f5; color: #c0255c; }
+    .ic-gray   { background: #f1f3f5; color: #495057; }
+    .ic-orange { background: #fff0e6; color: #d9480f; }
+    .ic-teal   { background: #e6f8f8; color: #0b7285; }
+    .ic-indigo { background: #edf2ff; color: #364fc7; }
+    .ic-lime   { background: #f4fce3; color: #5c940d; }
+    .ic-rose   { background: #fff0f3; color: #c2255c; }
+
+    /* Hidden extra categories */
+    .cat-extra {
+        display: none;
+    }
+    .cat-extra.show {
+        display: contents; /* slots children directly into the grid */
+    }
+
+    /* View More card — white like all others, dark ink text/icon */
+    .viewmore-card {
+        background: var(--white);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 20px 12px 16px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.2s;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        color: var(--ink);
+        min-height: 120px;
+    }
+    .viewmore-card:hover { border-color: var(--ink); transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,0.08); }
+    .viewmore-card .vm-icon {
+        width: 52px; height: 52px;
+        border-radius: 14px;
+        background: #f1f3f5;
+        color: var(--ink);
+        display: flex; align-items: center; justify-content: center;
+        font-size: 20px;
+        transition: all 0.2s;
+    }
+    .viewmore-card:hover .vm-icon { background: var(--ink); color: #fff; }
+    .viewmore-card .vm-label { font-size: 13px; font-weight: 700; color: var(--ink); line-height: 1.4; }
+    .viewmore-card .vm-sub { font-size: 11px; color: var(--text-muted); font-weight: 400; margin-top: 2px; }
+
+    /* When extra is shown, hide the view-more btn */
+    #extraCats.show ~ #viewMoreBtn,
+    .hide-btn { display: none !important; }
+
+    /* JOB CARDS */
+    .job-card { background:var(--white); border:1px solid var(--border); border-radius:var(--radius); padding:24px; transition:all 0.25s; display:flex; flex-direction:column; gap:16px; text-decoration:none; color:inherit; }
+    .job-card:hover { transform:translateY(-3px); box-shadow:var(--shadow-lg); border-color:transparent; }
+    .job-card-header { display:flex; gap:14px; align-items:flex-start; }
+    .company-logo-placeholder { width:52px; height:52px; border-radius:14px; display:flex; align-items:center; justify-content:center; font-family:'Syne',sans-serif; font-weight:800; font-size:18px; color:var(--white); flex-shrink:0; }
+    .job-card-meta { flex:1; min-width:0; }
+    .job-title { font-size:16px; font-weight:700; color:var(--ink); margin-bottom:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .company-name-sm { font-size:13px; color:var(--text-muted); font-weight:500; }
+    .job-card-info { display:flex; gap:16px; flex-wrap:wrap; }
+    .job-info-item { display:flex; align-items:center; gap:5px; font-size:13px; color:var(--text-muted); }
+    .job-card-footer { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; }
+    .salary-tag { font-weight:700; font-size:15px; color:var(--accent); }
+
+    .steps-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:32px; }
+    .step-card { text-align:center; padding:32px 24px; }
+    .step-num { width:56px; height:56px; border-radius:50%; border:2px solid var(--border); display:flex; align-items:center; justify-content:center; font-family:'Syne',sans-serif; font-weight:800; font-size:20px; margin:0 auto 20px; color:var(--accent); }
+    .step-card h3 { font-size:18px; margin-bottom:10px; }
+    .step-card p { color:var(--text-muted); font-size:14px; }
+
+    .cta-banner { background:var(--ink); border-radius:24px; padding:56px; text-align:center; position:relative; overflow:hidden; }
+    .cta-banner::before { content:''; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:400px; height:400px; background:radial-gradient(circle,rgba(255,77,0,0.2) 0%,transparent 70%); border-radius:50%; }
+    .cta-banner h2 { color:var(--white); font-size:36px; margin-bottom:12px; position:relative; }
+    .cta-banner p { color:rgba(255,255,255,0.6); margin-bottom:28px; position:relative; }
+    .cta-banner .btns { display:flex; gap:12px; justify-content:center; position:relative; }
+
+
+    /* LOCATION AUTOCOMPLETE */
+    .search-field { position: relative; }
+    .suggestions-list {
+        position: absolute;
+        top: calc(100% + 8px);
+        left: -46px;
+        right: 0;
+        background: var(--white);
+        border: 1.5px solid var(--border);
+        border-radius: 14px;
+        box-shadow: 0 12px 40px rgba(0,0,0,0.12);
+        list-style: none;
+        z-index: 999;
+        overflow: hidden;
+        max-height: 280px;
+        overflow-y: auto;
+        display: none;
+        min-width: 280px;
+    }
+    .suggestions-list.open { display: block; }
+    .suggestions-list li {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 11px 16px;
+        font-size: 13.5px;
+        color: var(--ink);
+        cursor: pointer;
+        transition: background 0.15s;
+        border-bottom: 1px solid var(--border);
+    }
+    .suggestions-list li:last-child { border-bottom: none; }
+    .suggestions-list li:hover, .suggestions-list li.active { background: var(--surface); }
+    .suggestions-list li .sug-icon {
+        width: 28px; height: 28px;
+        border-radius: 8px;
+        background: #fee2e2;
+        color: var(--accent);
+        display: flex; align-items: center; justify-content: center;
+        font-size: 12px;
+        flex-shrink: 0;
+    }
+    .suggestions-list li .sug-main { font-weight: 600; }
+    .suggestions-list li .sug-sub { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+    .sug-loading { padding: 16px; text-align: center; color: var(--text-muted); font-size: 13px; }
+    .sug-no-result { padding: 14px 16px; color: var(--text-muted); font-size: 13px; }
+
+    @media(max-width:1100px){ .category-grid{ grid-template-columns:repeat(5,1fr); } }
+    @media(max-width:768px){ .category-grid{ grid-template-columns:repeat(3,1fr); } .steps-grid{ grid-template-columns:1fr; } }
+    @media(max-width:480px){ .category-grid{ grid-template-columns:repeat(2,1fr); } }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- HERO -->
+<section class="hero">
+    <div class="hero-inner">
+        <div class="hero-tag"><span class="pulse"></span> {{ total_jobs }}+ jobs available right now</div>
+        <h1>Find Your Next<br><em>Dream Job</em><br>With Ease</h1>
+        <p class="hero-sub">Connect with top companies. Search thousands of opportunities and take the next step in your career journey.</p>
+        <div class="hero-cta">
+            <a href="{% url 'job_list' %}" class="btn btn-accent btn-lg"><i class="fas fa-search"></i> Browse All Jobs</a>
+            <a href="{% url 'register_employer' %}" class="btn btn-lg" style="background:rgba(255,255,255,0.1);color:#fff;border:1.5px solid rgba(255,255,255,0.2);">
+                <i class="fas fa-building"></i> Post a Job
+            </a>
+        </div>
+        <div class="hero-stats">
+            <div class="hero-stat"><div class="num">{{ total_jobs }}+</div><div class="label">Active Jobs</div></div>
+            <div class="hero-stat"><div class="num">{{ total_companies }}</div><div class="label">Companies</div></div>
+            <div class="hero-stat"><div class="num">{{ total_categories }}</div><div class="label">Categories</div></div>
+        </div>
+    </div>
+</section>
+
+<!-- SEARCH -->
+<div class="search-section">
+    <form action="{% url 'job_list' %}" method="GET" id="searchForm">
+        <div class="search-box">
+            <div class="search-field" style="flex:2">
+                <i class="fas fa-search"></i>
+                <input type="text" name="keyword" id="keywordInput" placeholder="Job title, skills, or keywords..." autocomplete="off">
+            </div>
+            <div class="search-divider"></div>
+            <div class="search-field" style="flex:1;position:relative;">
+                <i class="fas fa-map-marker-alt"></i>
+                <input type="text" name="location" id="locationInput" placeholder="Location or Remote" autocomplete="off">
+                <ul id="locationSuggestions" class="suggestions-list"></ul>
+            </div>
+            <button type="submit" class="btn btn-primary btn-lg" style="white-space:nowrap;">
+                <i class="fas fa-search"></i> Search Jobs
+            </button>
+        </div>
+    </form>
+</div>
+
+<!-- CATEGORIES -->
+<section class="section" style="padding-top:80px;">
+    <div class="container">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:28px;">
+            <div>
+                <div class="badge badge-orange" style="margin-bottom:10px;">{{ total_categories }} Categories</div>
+                <h2 class="section-title">Browse by Field</h2>
+                <p class="section-subtitle">Find jobs in your area of expertise</p>
+            </div>
+            <a href="{% url 'job_list' %}" class="btn btn-outline">All Categories &#8594;</a>
+        </div>
+
+        <div class="category-grid" id="categoryGrid">
+
+            <!-- ── VISIBLE 13 CARDS (rows: 7 + 6) ── -->
+            <a href="{% url 'job_list' %}?category=information-technology-it" class="category-card">
+                <div class="category-icon ic-blue"><i class="fas fa-laptop"></i></div>
+                <div class="category-name">Information Technology (IT)</div>
+            </a>
+            <a href="{% url 'job_list' %}?category=software-development" class="category-card">
+                <div class="category-icon ic-green"><i class="fas fa-code"></i></div>
+                <div class="category-name">Software Development</div>
+            </a>
+            <a href="{% url 'job_list' %}?category=web-development" class="category-card">
+                <div class="category-icon ic-purple"><i class="fas fa-globe"></i></div>
+                <div class="category-name">Web Development</div>
+            </a>
+            <a href="{% url 'job_list' %}?category=mobile-app-development" class="category-card">
+                <div class="category-icon ic-red"><i class="fas fa-mobile-alt"></i></div>
+                <div class="category-name">Mobile App Development</div>
+            </a>
+            <a href="{% url 'job_list' %}?category=data-science-ai" class="category-card">
+                <div class="category-icon ic-yellow"><i class="fas fa-brain"></i></div>
+                <div class="category-name">Data Science / AI</div>
+            </a>
+            <a href="{% url 'job_list' %}?category=cyber-security" class="category-card">
+                <div class="category-icon ic-pink"><i class="fas fa-shield-alt"></i></div>
+                <div class="category-name">Cyber Security</div>
+            </a>
+            <a href="{% url 'job_list' %}?category=business-management" class="category-card">
+                <div class="category-icon ic-gray"><i class="fas fa-briefcase"></i></div>
+                <div class="category-name">Business &amp; Management</div>
+            </a>
+            <a href="{% url 'job_list' %}?category=marketing-digital" class="category-card">
+                <div class="category-icon ic-orange"><i class="fas fa-bullhorn"></i></div>
+                <div class="category-name">Sales &amp; Marketing</div>
+            </a>
+            <a href="{% url 'job_list' %}?category=finance-accounting" class="category-card">
+                <div class="category-icon ic-indigo"><i class="fas fa-chart-line"></i></div>
+                <div class="category-name">Finance &amp; Accounting</div>
+            </a>
+            <a href="{% url 'job_list' %}?category=human-resources" class="category-card">
+                <div class="category-icon ic-yellow"><i class="fas fa-users"></i></div>
+                <div class="category-name">Human Resources (HR)</div>
+            </a>
+            <a href="{% url 'job_list' %}?category=ui-ux-design" class="category-card">
+                <div class="category-icon ic-teal"><i class="fas fa-pencil-ruler"></i></div>
+                <div class="category-name">Design &amp; Creative</div>
+            </a>
+            <a href="{% url 'job_list' %}?category=healthcare" class="category-card">
+                <div class="category-icon ic-pink"><i class="fas fa-heartbeat"></i></div>
+                <div class="category-name">Healthcare</div>
+            </a>
+            <a href="{% url 'job_list' %}?category=education-teaching" class="category-card">
+                <div class="category-icon ic-blue"><i class="fas fa-graduation-cap"></i></div>
+                <div class="category-name">Education &amp; Teaching</div>
+            </a>
+
+            <!-- ── 14th SLOT: VIEW MORE (always visible, hidden after expand) ── -->
+            <div class="viewmore-card" id="viewMoreBtn" onclick="expandCategories()">
+                <div class="vm-icon"><i class="fas fa-th-large"></i></div>
+                <div>
+                    <div class="vm-label">View More</div>
+                    <div class="vm-sub">+{{ total_categories|add:"-13" }} more categories</div>
+                </div>
+            </div>
+
+            <!-- ── EXTRA 17 hidden until "View More" clicked ── -->
+            <div class="cat-extra" id="extraCats">
+                <a href="{% url 'job_list' %}?category=mechanical-engineering" class="category-card">
+                    <div class="category-icon ic-gray"><i class="fas fa-cogs"></i></div>
+                    <div class="category-name">Engineering</div>
+                </a>
+                <a href="{% url 'job_list' %}?category=qa-software-testing" class="category-card">
+                    <div class="category-icon ic-red"><i class="fas fa-bug"></i></div>
+                    <div class="category-name">QA / Software Testing</div>
+                </a>
+                <a href="{% url 'job_list' %}?category=cloud-computing-devops" class="category-card">
+                    <div class="category-icon ic-blue"><i class="fas fa-cloud"></i></div>
+                    <div class="category-name">Cloud Computing / DevOps</div>
+                </a>
+                <a href="{% url 'job_list' %}?category=sales" class="category-card">
+                    <div class="category-icon ic-green"><i class="fas fa-handshake"></i></div>
+                    <div class="category-name">Sales</div>
+                </a>
+                <a href="{% url 'job_list' %}?category=banking" class="category-card">
+                    <div class="category-icon ic-indigo"><i class="fas fa-university"></i></div>
+                    <div class="category-name">Banking</div>
+                </a>
+                <a href="{% url 'job_list' %}?category=graphic-design" class="category-card">
+                    <div class="category-icon ic-purple"><i class="fas fa-paint-brush"></i></div>
+                    <div class="category-name">Graphic Design</div>
+                </a>
+                <a href="{% url 'job_list' %}?category=content-writing" class="category-card">
+                    <div class="category-icon ic-lime"><i class="fas fa-pen-nib"></i></div>
+                    <div class="category-name">Content Writing</div>
+                </a>
+                <a href="{% url 'job_list' %}?category=civil-engineering" class="category-card">
+                    <div class="category-icon ic-orange"><i class="fas fa-hard-hat"></i></div>
+                    <div class="category-name">Civil Engineering</div>
+                </a>
+                <a href="{% url 'job_list' %}?category=electrical-engineering" class="category-card">
+                    <div class="category-icon ic-yellow"><i class="fas fa-bolt"></i></div>
+                    <div class="category-name">Electrical Engineering</div>
+                </a>
+                <a href="{% url 'job_list' %}?category=customer-support" class="category-card">
+                    <div class="category-icon ic-teal"><i class="fas fa-headset"></i></div>
+                    <div class="category-name">Customer Support</div>
+                </a>
+                <a href="{% url 'job_list' %}?category=logistics-supply-chain" class="category-card">
+                    <div class="category-icon ic-blue"><i class="fas fa-truck"></i></div>
+                    <div class="category-name">Logistics &amp; Supply Chain</div>
+                </a>
+                <a href="{% url 'job_list' %}?category=hospitality-tourism" class="category-card">
+                    <div class="category-icon ic-rose"><i class="fas fa-hotel"></i></div>
+                    <div class="category-name">Hospitality &amp; Tourism</div>
+                </a>
+                <a href="{% url 'job_list' %}?category=construction" class="category-card">
+                    <div class="category-icon ic-orange"><i class="fas fa-building"></i></div>
+                    <div class="category-name">Construction</div>
+                </a>
+                <a href="{% url 'job_list' %}?category=government-jobs" class="category-card">
+                    <div class="category-icon ic-indigo"><i class="fas fa-landmark"></i></div>
+                    <div class="category-name">Government Jobs</div>
+                </a>
+                <a href="{% url 'job_list' %}?category=remote-jobs" class="category-card">
+                    <div class="category-icon ic-green"><i class="fas fa-wifi"></i></div>
+                    <div class="category-name">Remote Jobs</div>
+                </a>
+                <a href="{% url 'job_list' %}?category=internship-fresher-jobs" class="category-card">
+                    <div class="category-icon ic-purple"><i class="fas fa-user-graduate"></i></div>
+                    <div class="category-name">Internship / Fresher Jobs</div>
+                </a>
+                <a href="{% url 'job_list' %}?category=legal-compliance" class="category-card">
+                    <div class="category-icon ic-indigo"><i class="fas fa-balance-scale"></i></div>
+                    <div class="category-name">Legal &amp; Compliance</div>
+                </a>
+                <!-- Show Less card — white, same style -->
+                <div class="viewmore-card" onclick="collapseCategories()">
+                    <div class="vm-icon"><i class="fas fa-chevron-up"></i></div>
+                    <div>
+                        <div class="vm-label">Show Less</div>
+                        <div class="vm-sub">collapse categories</div>
+                    </div>
+                </div>
+            </div>
+
+        </div><!-- /category-grid -->
+    </div>
+</section>
+
+<!-- LATEST JOBS -->
+<section class="section" style="background:var(--surface-2);padding:64px 0;">
+    <div class="container">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:32px;">
+            <div>
+                <div class="badge badge-blue" style="margin-bottom:10px;">Fresh Opportunities</div>
+                <h2 class="section-title">Latest Jobs</h2>
+            </div>
+            <a href="{% url 'job_list' %}" class="btn btn-outline">View All →</a>
+        </div>
+        {% if featured_jobs %}
+        <div class="grid-3">
+            {% for job in featured_jobs %}
+            <a href="{% url 'job_detail' job.id %}" class="job-card">
+                <div class="job-card-header">
+                    {% with logo=job.employer.employer_profile.company_logo %}
+                    {% if logo %}
+                    <img src="{{ logo.url }}" alt="{{ job.company_name }} logo"
+                         style="width:52px;height:52px;border-radius:14px;object-fit:contain;border:1px solid var(--border);background:#fff;padding:4px;flex-shrink:0;">
+                    {% else %}
+                    <div class="company-logo-placeholder" style="background:linear-gradient(135deg,{% cycle '#6366f1' '#f59e0b' '#10b981' '#ef4444' '#8b5cf6' '#0ea5e9' %},{% cycle '#3b82f6' '#ef4444' '#06b6d4' '#f97316' '#ec4899' '#6366f1' %})">
+                        {{ job.company_name.0|upper }}
+                    </div>
+                    {% endif %}
+                    {% endwith %}
+                    <div class="job-card-meta">
+                        <div class="job-title">{{ job.title }}</div>
+                        <div class="company-name-sm">{{ job.company_name }}</div>
+                    </div>
+                </div>
+                <div class="job-card-info">
+                    <span class="job-info-item"><i class="fas fa-map-marker-alt"></i> {{ job.location }}</span>
+                    <span class="job-info-item"><i class="fas fa-clock"></i> {{ job.get_job_type_display }}</span>
+                </div>
+                <div class="job-card-footer">
+                    <span class="salary-tag">{{ job.get_salary_display }}</span>
+                    <span class="badge badge-{% if job.job_type == 'remote' %}green{% elif job.job_type == 'full_time' %}blue{% else %}gray{% endif %}">{{ job.get_job_type_display }}</span>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div style="text-align:center;padding:60px 0;color:var(--text-muted);">
+            <i class="fas fa-briefcase" style="font-size:40px;opacity:0.3;"></i>
+            <p style="margin-top:16px;">No jobs posted yet. <a href="{% url 'register_employer' %}" style="color:var(--accent);">Be the first to post!</a></p>
+        </div>
+        {% endif %}
+    </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="section">
+    <div class="container">
+        <div style="text-align:center;margin-bottom:48px;">
+            <div class="badge badge-green" style="margin-bottom:10px;">How It Works</div>
+            <h2 class="section-title">Get hired in 3 simple steps</h2>
+        </div>
+        <div class="steps-grid">
+            <div class="step-card">
+                <div class="step-num">01</div>
+                <h3>Create Your Profile</h3>
+                <p>Sign up and build your professional profile. Upload your resume and showcase your skills.</p>
+            </div>
+            <div class="step-card">
+                <div class="step-num">02</div>
+                <h3>Explore Opportunities</h3>
+                <p>Browse {{ total_categories }} job categories. Filter by location, type, salary and experience level.</p>
+            </div>
+            <div class="step-card">
+                <div class="step-num">03</div>
+                <h3>Apply &amp; Get Hired</h3>
+                <p>Submit your application with one click. Track your status in your personal dashboard.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- CTA -->
+<section class="section-sm">
+    <div class="container">
+        <div class="cta-banner">
+            <h2>Ready to hire great talent?</h2>
+            <p>Post your job opening and connect with thousands of qualified candidates.</p>
+            <div class="btns">
+                <a href="{% url 'register_employer' %}" class="btn btn-accent btn-lg">Post a Job Now</a>
+                <a href="{% url 'register_candidate' %}" class="btn btn-lg" style="background:rgba(255,255,255,0.12);color:#fff;">Join as Candidate</a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+function expandCategories() {
+    // Hide the "View More" button
+    const btn = document.getElementById('viewMoreBtn');
+    btn.style.display = 'none';
+    // Show extra cards (display:contents puts them into the grid)
+    const extra = document.getElementById('extraCats');
+    extra.classList.add('show');
+    // Smooth scroll so user sees the new cards
+    setTimeout(() => {
+        extra.querySelector('a').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 50);
+}
+
+function collapseCategories() {
+    // Hide extra cards
+    document.getElementById('extraCats').classList.remove('show');
+    // Show View More button again
+    const btn = document.getElementById('viewMoreBtn');
+    btn.style.display = 'flex';
+    // Scroll back to top of grid
+    document.getElementById('categoryGrid').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+</script>
+
+<script>
+// ── Location Autocomplete ──────────────────────────────────────────
+(function () {
+    const input      = document.getElementById('locationInput');
+    const list       = document.getElementById('locationSuggestions');
+    let debounceTimer, activeIndex = -1, currentSuggestions = [];
+
+    // Popular Indian & global cities as instant fallback
+    const popularCities = [
+        'Mumbai, Maharashtra, India',
+        'Delhi, India',
+        'Bangalore, Karnataka, India',
+        'Hyderabad, Telangana, India',
+        'Chennai, Tamil Nadu, India',
+        'Kolkata, West Bengal, India',
+        'Pune, Maharashtra, India',
+        'Ahmedabad, Gujarat, India',
+        'Jaipur, Rajasthan, India',
+        'Bhubaneswar, Odisha, India',
+        'Cuttack, Odisha, India',
+        'Balasore, Odisha, India',
+        'Noida, Uttar Pradesh, India',
+        'Gurgaon, Haryana, India',
+        'Chandigarh, India',
+        'Kochi, Kerala, India',
+        'Indore, Madhya Pradesh, India',
+        'Nagpur, Maharashtra, India',
+        'Surat, Gujarat, India',
+        'Lucknow, Uttar Pradesh, India',
+        'Remote',
+        'Work From Home',
+        'London, United Kingdom',
+        'New York, USA',
+        'Dubai, UAE',
+        'Singapore',
+        'Toronto, Canada',
+        'Sydney, Australia',
+    ];
+
+    function showList() { list.classList.add('open'); }
+    function hideList() { list.classList.remove('open'); activeIndex = -1; }
+
+    function renderItems(items) {
+        list.innerHTML = '';
+        currentSuggestions = items;
+        if (!items.length) {
+            list.innerHTML = '<li class="sug-no-result"><i class="fas fa-map-marker-alt" style="margin-right:6px;color:var(--accent);"></i>No locations found</li>';
+            showList(); return;
+        }
+        items.forEach((name, i) => {
+            const parts = name.split(',');
+            const main  = parts[0].trim();
+            const sub   = parts.slice(1).join(',').trim();
+            const li    = document.createElement('li');
+            li.dataset.index = i;
+            li.innerHTML = `
+                <span class="sug-icon"><i class="fas fa-map-marker-alt"></i></span>
+                <div>
+                    <div class="sug-main">${main}</div>
+                    ${sub ? `<div class="sug-sub">${sub}</div>` : ''}
+                </div>`;
+            li.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                input.value = name;
+                hideList();
+            });
+            list.appendChild(li);
+        });
+        showList();
+    }
+
+    function renderLoading() {
+        list.innerHTML = '<li class="sug-loading"><i class="fas fa-spinner fa-spin" style="margin-right:6px;"></i>Searching locations...</li>';
+        showList();
+    }
+
+    // Filter popular cities instantly
+    function filterPopular(q) {
+        return popularCities.filter(c => c.toLowerCase().includes(q.toLowerCase())).slice(0, 6);
+    }
+
+    // Fetch from Nominatim
+    async function fetchNominatim(q) {
+        try {
+            const url = `https://nominatim.openstreetmap.org/search?format=json&limit=7&addressdetails=1&q=${encodeURIComponent(q)}`;
+            const res = await fetch(url, { headers: { 'Accept-Language': 'en' } });
+            const data = await res.json();
+            return data.map(item => {
+                const a = item.address;
+                const city  = a.city || a.town || a.village || a.county || item.display_name.split(',')[0];
+                const state = a.state || '';
+                const country = a.country || '';
+                return [city, state, country].filter(Boolean).join(', ');
+            }).filter((v, i, arr) => arr.indexOf(v) === i); // dedupe
+        } catch { return []; }
+    }
+
+    input.addEventListener('input', function () {
+        const q = this.value.trim();
+        clearTimeout(debounceTimer);
+        activeIndex = -1;
+
+        if (q.length < 2) { hideList(); return; }
+
+        // Show popular instantly
+        const instant = filterPopular(q);
+        if (instant.length) renderItems(instant);
+        else renderLoading();
+
+        // Then fetch from API after 400ms debounce
+        debounceTimer = setTimeout(async () => {
+            const results = await fetchNominatim(q);
+            // Merge: API results first, then popular not already included
+            const merged = [...results];
+            instant.forEach(c => { if (!merged.includes(c)) merged.push(c); });
+            renderItems(merged.slice(0, 8));
+        }, 400);
+    });
+
+    // Keyboard navigation
+    input.addEventListener('keydown', function (e) {
+        const items = list.querySelectorAll('li[data-index]');
+        if (!list.classList.contains('open') || !items.length) return;
+        if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            activeIndex = Math.min(activeIndex + 1, items.length - 1);
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            activeIndex = Math.max(activeIndex - 1, 0);
+        } else if (e.key === 'Enter' && activeIndex >= 0) {
+            e.preventDefault();
+            input.value = currentSuggestions[activeIndex];
+            hideList();
+        } else if (e.key === 'Escape') {
+            hideList();
+        }
+        items.forEach((li, i) => li.classList.toggle('active', i === activeIndex));
+        if (activeIndex >= 0) items[activeIndex].scrollIntoView({ block: 'nearest' });
+    });
+
+    // Hide on outside click
+    document.addEventListener('click', (e) => {
+        if (!input.contains(e.target) && !list.contains(e.target)) hideList();
+    });
+
+    input.addEventListener('focus', function () {
+        const q = this.value.trim();
+        if (q.length >= 2 && currentSuggestions.length) showList();
+    });
+})();
+</script>
+
+{% endblock %}

@@ -1,0 +1,328 @@
+{% extends 'base.html' %}
+{% block title %}Join as Candidate – JobPortal{% endblock %}
+{% block extra_css %}
+<style>
+    .auth-page { min-height:calc(100vh - 68px); display:flex; align-items:center; background:var(--surface); padding:60px 24px; }
+    .auth-card { max-width:600px; margin:0 auto; background:var(--white); border-radius:24px; padding:48px; box-shadow:var(--shadow-lg); border:1px solid var(--border); width:100%; }
+    .auth-header { text-align:center; margin-bottom:36px; }
+    .auth-header .icon-ring { width:64px; height:64px; border-radius:50%; background:var(--surface-2); display:flex; align-items:center; justify-content:center; margin:0 auto 16px; font-size:24px; color:var(--text-muted); }
+    .auth-header h1 { font-size:28px; font-weight:800; }
+    .auth-header p { color:var(--text-muted); margin-top:6px; }
+    .form-row { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+    .form-control.is-invalid { border-color:#dc2626 !important; }
+    .field-error { font-size:12px; color:#dc2626; margin-top:5px; display:none; }
+    .field-error.show { display:block; }
+
+    /* ── PHONE COUNTRY SELECTOR ── */
+    .phone-wrap { display:flex; border:1.5px solid var(--border); border-radius:var(--radius-sm); overflow:visible; transition:border-color 0.2s; position:relative; }
+    .phone-wrap:focus-within { border-color:var(--ink); }
+    .country-selector { position:relative; flex-shrink:0; }
+    .country-btn {
+        display:flex; align-items:center; gap:6px;
+        padding:11px 10px 11px 14px;
+        background:var(--surface-2); border:none;
+        border-right:1px solid var(--border);
+        border-radius:var(--radius-sm) 0 0 var(--radius-sm);
+        cursor:pointer; font-family:'DM Sans',sans-serif;
+        font-size:14px; font-weight:600; color:var(--ink);
+        white-space:nowrap; outline:none; transition:background 0.15s;
+        min-width:110px;
+    }
+    .country-btn:hover { background:#e5e4e0; }
+    .country-btn .caret { font-size:10px; color:var(--text-muted); margin-left:auto; }
+    .country-dropdown {
+        position:absolute; top:calc(100% + 6px); left:0;
+        width:320px; background:var(--white);
+        border:1.5px solid var(--border); border-radius:14px;
+        box-shadow:0 16px 48px rgba(0,0,0,0.14);
+        z-index:9999; display:none; overflow:hidden;
+    }
+    .country-dropdown.open { display:block; }
+    .country-search-wrap { padding:12px; border-bottom:1px solid var(--border); position:sticky; top:0; background:var(--white); z-index:1; }
+    .country-search {
+        width:100%; padding:9px 12px 9px 36px;
+        border:1.5px solid var(--border); border-radius:8px;
+        font-size:13px; font-family:'DM Sans',sans-serif; outline:none;
+        background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236b6b80' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.35-4.35'/%3E%3C/svg%3E") 10px center no-repeat;
+    }
+    .country-search:focus { border-color:var(--ink); }
+    .country-list { max-height:240px; overflow-y:auto; list-style:none; }
+    .country-list::-webkit-scrollbar { width:4px; }
+    .country-list::-webkit-scrollbar-thumb { background:var(--border); border-radius:2px; }
+    .country-item {
+        display:flex; align-items:center; gap:10px;
+        padding:10px 14px; cursor:pointer; font-size:13.5px;
+        transition:background 0.12s; border-bottom:1px solid var(--border);
+    }
+    .country-item:last-child { border-bottom:none; }
+    .country-item:hover, .country-item.active-item { background:var(--surface); }
+    .country-item .ci-flag { font-size:20px; flex-shrink:0; }
+    .country-item .ci-name { flex:1; font-weight:500; color:var(--ink); }
+    .country-item .ci-code { font-size:12px; color:var(--text-muted); font-weight:600; }
+    .phone-number-input {
+        flex:1; border:none; outline:none; padding:11px 14px;
+        font-family:'DM Sans',sans-serif; font-size:14px; color:var(--ink);
+        background:transparent; border-radius:0 var(--radius-sm) var(--radius-sm) 0;
+    }
+    .phone-number-input::placeholder { color:var(--text-muted); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+    <div class="auth-card">
+        <div class="auth-header">
+            <div class="icon-ring"><i class="fas fa-user-tie"></i></div>
+            <h1>Create Your Profile</h1>
+            <p>Join thousands of candidates finding their dream jobs</p>
+        </div>
+
+        <form method="POST" id="registerForm" novalidate>
+            {% csrf_token %}
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">First Name</label>
+                    <input type="text" id="first_name" name="first_name" class="form-control"
+                           placeholder="John" required autocomplete="off"
+                           oninput="onlyAlpha(this,'err_first_name')" onkeypress="blockNonAlpha(event)">
+                    <div class="field-error" id="err_first_name">Only alphabets allowed</div>
+                    {% if form.first_name.errors %}<ul class="errorlist">{% for e in form.first_name.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Last Name</label>
+                    <input type="text" id="last_name" name="last_name" class="form-control"
+                           placeholder="Doe" required autocomplete="off"
+                           oninput="onlyAlpha(this,'err_last_name')" onkeypress="blockNonAlpha(event)">
+                    <div class="field-error" id="err_last_name">Only alphabets allowed</div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Username</label>
+                <input type="text" id="username" name="username" class="form-control"
+                       placeholder="johndoe" required autocomplete="off">
+                <div class="field-error" id="err_username">Username required</div>
+                {% if form.username.errors %}<ul class="errorlist">{% for e in form.username.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Email Address</label>
+                <input type="email" name="email" class="form-control" placeholder="john@example.com" required>
+            </div>
+
+            <!-- ── PHONE WITH WORLD COUNTRY CODE ── -->
+            <div class="form-group">
+                <label class="form-label">
+                    Phone Number
+                    <span style="color:var(--text-muted);font-weight:400;font-size:11px;text-transform:none;">(OPTIONAL)</span>
+                </label>
+                <div class="phone-wrap">
+                    <div class="country-selector" id="cand-cs">
+                        <button type="button" class="country-btn" onclick="toggleDropdown('cand-cs')">
+                            <span class="flag" id="cand-cs-flag">🇮🇳</span>
+                            <span class="code" id="cand-cs-code">+91</span>
+                            <span class="caret">▼</span>
+                        </button>
+                        <div class="country-dropdown" id="cand-cs-dd">
+                            <div class="country-search-wrap">
+                                <input type="text" class="country-search"
+                                       placeholder="Search country or dial code..."
+                                       oninput="filterCountries(this,'cand-cs')" autocomplete="off">
+                            </div>
+                            <ul class="country-list" id="cand-cs-list"></ul>
+                        </div>
+                    </div>
+                    <input type="hidden" name="phone" id="phone_hidden">
+                    <input type="tel" id="phone_display" class="phone-number-input"
+                           placeholder="Enter mobile number"
+                           oninput="onlyDigitsOnly(this); syncPhone('cand-cs')"
+                           onkeypress="blockNonDigit(event)">
+                </div>
+                <div class="field-error" id="err_phone">Enter a valid mobile number</div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Password</label>
+                    <input type="password" name="password1" class="form-control" placeholder="Min. 8 characters" required>
+                    {% if form.password1.errors %}<ul class="errorlist">{% for e in form.password1.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Confirm Password</label>
+                    <input type="password" id="password2" name="password2" class="form-control" placeholder="Repeat password" required>
+                    <div class="field-error" id="err_password2">Passwords do not match</div>
+                    {% if form.password2.errors %}<ul class="errorlist">{% for e in form.password2.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-lg" style="width:100%;justify-content:center;margin-top:8px;">
+                <i class="fas fa-rocket"></i> Create Account
+            </button>
+        </form>
+
+        <div style="text-align:center;margin-top:20px;font-size:14px;color:var(--text-muted);">
+            Already have an account? <a href="{% url 'login' %}" style="color:var(--accent);font-weight:600;">Sign In</a>
+            &nbsp;·&nbsp;
+            <a href="{% url 'register_employer' %}" style="color:var(--blue);font-weight:600;">Join as Employer</a>
+        </div>
+    </div>
+</div>
+
+<script>
+// ── 195 World Countries ──────────────────────────────────────────────
+const COUNTRIES = [
+  {f:"🇦🇫",n:"Afghanistan",c:"+93"},{f:"🇦🇱",n:"Albania",c:"+355"},{f:"🇩🇿",n:"Algeria",c:"+213"},
+  {f:"🇦🇩",n:"Andorra",c:"+376"},{f:"🇦🇴",n:"Angola",c:"+244"},{f:"🇦🇬",n:"Antigua & Barbuda",c:"+1-268"},
+  {f:"🇦🇷",n:"Argentina",c:"+54"},{f:"🇦🇲",n:"Armenia",c:"+374"},{f:"🇦🇺",n:"Australia",c:"+61"},
+  {f:"🇦🇹",n:"Austria",c:"+43"},{f:"🇦🇿",n:"Azerbaijan",c:"+994"},{f:"🇧🇸",n:"Bahamas",c:"+1-242"},
+  {f:"🇧🇭",n:"Bahrain",c:"+973"},{f:"🇧🇩",n:"Bangladesh",c:"+880"},{f:"🇧🇧",n:"Barbados",c:"+1-246"},
+  {f:"🇧🇾",n:"Belarus",c:"+375"},{f:"🇧🇪",n:"Belgium",c:"+32"},{f:"🇧🇿",n:"Belize",c:"+501"},
+  {f:"🇧🇯",n:"Benin",c:"+229"},{f:"🇧🇹",n:"Bhutan",c:"+975"},{f:"🇧🇴",n:"Bolivia",c:"+591"},
+  {f:"🇧🇦",n:"Bosnia & Herzegovina",c:"+387"},{f:"🇧🇼",n:"Botswana",c:"+267"},{f:"🇧🇷",n:"Brazil",c:"+55"},
+  {f:"🇧🇳",n:"Brunei",c:"+673"},{f:"🇧🇬",n:"Bulgaria",c:"+359"},{f:"🇧🇫",n:"Burkina Faso",c:"+226"},
+  {f:"🇧🇮",n:"Burundi",c:"+257"},{f:"🇨🇻",n:"Cabo Verde",c:"+238"},{f:"🇰🇭",n:"Cambodia",c:"+855"},
+  {f:"🇨🇲",n:"Cameroon",c:"+237"},{f:"🇨🇦",n:"Canada",c:"+1"},{f:"🇨🇫",n:"Central African Republic",c:"+236"},
+  {f:"🇹🇩",n:"Chad",c:"+235"},{f:"🇨🇱",n:"Chile",c:"+56"},{f:"🇨🇳",n:"China",c:"+86"},
+  {f:"🇨🇴",n:"Colombia",c:"+57"},{f:"🇰🇲",n:"Comoros",c:"+269"},{f:"🇨🇬",n:"Congo",c:"+242"},
+  {f:"🇨🇷",n:"Costa Rica",c:"+506"},{f:"🇭🇷",n:"Croatia",c:"+385"},{f:"🇨🇺",n:"Cuba",c:"+53"},
+  {f:"🇨🇾",n:"Cyprus",c:"+357"},{f:"🇨🇿",n:"Czech Republic",c:"+420"},{f:"🇩🇰",n:"Denmark",c:"+45"},
+  {f:"🇩🇯",n:"Djibouti",c:"+253"},{f:"🇩🇲",n:"Dominica",c:"+1-767"},{f:"🇩🇴",n:"Dominican Republic",c:"+1-809"},
+  {f:"🇪🇨",n:"Ecuador",c:"+593"},{f:"🇪🇬",n:"Egypt",c:"+20"},{f:"🇸🇻",n:"El Salvador",c:"+503"},
+  {f:"🇬🇶",n:"Equatorial Guinea",c:"+240"},{f:"🇪🇷",n:"Eritrea",c:"+291"},{f:"🇪🇪",n:"Estonia",c:"+372"},
+  {f:"🇸🇿",n:"Eswatini",c:"+268"},{f:"🇪🇹",n:"Ethiopia",c:"+251"},{f:"🇫🇯",n:"Fiji",c:"+679"},
+  {f:"🇫🇮",n:"Finland",c:"+358"},{f:"🇫🇷",n:"France",c:"+33"},{f:"🇬🇦",n:"Gabon",c:"+241"},
+  {f:"🇬🇲",n:"Gambia",c:"+220"},{f:"🇬🇪",n:"Georgia",c:"+995"},{f:"🇩🇪",n:"Germany",c:"+49"},
+  {f:"🇬🇭",n:"Ghana",c:"+233"},{f:"🇬🇷",n:"Greece",c:"+30"},{f:"🇬🇩",n:"Grenada",c:"+1-473"},
+  {f:"🇬🇹",n:"Guatemala",c:"+502"},{f:"🇬🇳",n:"Guinea",c:"+224"},{f:"🇬🇼",n:"Guinea-Bissau",c:"+245"},
+  {f:"🇬🇾",n:"Guyana",c:"+592"},{f:"🇭🇹",n:"Haiti",c:"+509"},{f:"🇭🇳",n:"Honduras",c:"+504"},
+  {f:"🇭🇺",n:"Hungary",c:"+36"},{f:"🇮🇸",n:"Iceland",c:"+354"},{f:"🇮🇳",n:"India",c:"+91"},
+  {f:"🇮🇩",n:"Indonesia",c:"+62"},{f:"🇮🇷",n:"Iran",c:"+98"},{f:"🇮🇶",n:"Iraq",c:"+964"},
+  {f:"🇮🇪",n:"Ireland",c:"+353"},{f:"🇮🇱",n:"Israel",c:"+972"},{f:"🇮🇹",n:"Italy",c:"+39"},
+  {f:"🇯🇲",n:"Jamaica",c:"+1-876"},{f:"🇯🇵",n:"Japan",c:"+81"},{f:"🇯🇴",n:"Jordan",c:"+962"},
+  {f:"🇰🇿",n:"Kazakhstan",c:"+7"},{f:"🇰🇪",n:"Kenya",c:"+254"},{f:"🇰🇮",n:"Kiribati",c:"+686"},
+  {f:"🇰🇵",n:"North Korea",c:"+850"},{f:"🇰🇷",n:"South Korea",c:"+82"},{f:"🇽🇰",n:"Kosovo",c:"+383"},
+  {f:"🇰🇼",n:"Kuwait",c:"+965"},{f:"🇰🇬",n:"Kyrgyzstan",c:"+996"},{f:"🇱🇦",n:"Laos",c:"+856"},
+  {f:"🇱🇻",n:"Latvia",c:"+371"},{f:"🇱🇧",n:"Lebanon",c:"+961"},{f:"🇱🇸",n:"Lesotho",c:"+266"},
+  {f:"🇱🇷",n:"Liberia",c:"+231"},{f:"🇱🇾",n:"Libya",c:"+218"},{f:"🇱🇮",n:"Liechtenstein",c:"+423"},
+  {f:"🇱🇹",n:"Lithuania",c:"+370"},{f:"🇱🇺",n:"Luxembourg",c:"+352"},{f:"🇲🇬",n:"Madagascar",c:"+261"},
+  {f:"🇲🇼",n:"Malawi",c:"+265"},{f:"🇲🇾",n:"Malaysia",c:"+60"},{f:"🇲🇻",n:"Maldives",c:"+960"},
+  {f:"🇲🇱",n:"Mali",c:"+223"},{f:"🇲🇹",n:"Malta",c:"+356"},{f:"🇲🇭",n:"Marshall Islands",c:"+692"},
+  {f:"🇲🇷",n:"Mauritania",c:"+222"},{f:"🇲🇺",n:"Mauritius",c:"+230"},{f:"🇲🇽",n:"Mexico",c:"+52"},
+  {f:"🇫🇲",n:"Micronesia",c:"+691"},{f:"🇲🇩",n:"Moldova",c:"+373"},{f:"🇲🇨",n:"Monaco",c:"+377"},
+  {f:"🇲🇳",n:"Mongolia",c:"+976"},{f:"🇲🇪",n:"Montenegro",c:"+382"},{f:"🇲🇦",n:"Morocco",c:"+212"},
+  {f:"🇲🇿",n:"Mozambique",c:"+258"},{f:"🇲🇲",n:"Myanmar",c:"+95"},{f:"🇳🇦",n:"Namibia",c:"+264"},
+  {f:"🇳🇷",n:"Nauru",c:"+674"},{f:"🇳🇵",n:"Nepal",c:"+977"},{f:"🇳🇱",n:"Netherlands",c:"+31"},
+  {f:"🇳🇿",n:"New Zealand",c:"+64"},{f:"🇳🇮",n:"Nicaragua",c:"+505"},{f:"🇳🇪",n:"Niger",c:"+227"},
+  {f:"🇳🇬",n:"Nigeria",c:"+234"},{f:"🇳🇴",n:"Norway",c:"+47"},{f:"🇴🇲",n:"Oman",c:"+968"},
+  {f:"🇵🇰",n:"Pakistan",c:"+92"},{f:"🇵🇼",n:"Palau",c:"+680"},{f:"🇵🇦",n:"Panama",c:"+507"},
+  {f:"🇵🇬",n:"Papua New Guinea",c:"+675"},{f:"🇵🇾",n:"Paraguay",c:"+595"},{f:"🇵🇪",n:"Peru",c:"+51"},
+  {f:"🇵🇭",n:"Philippines",c:"+63"},{f:"🇵🇱",n:"Poland",c:"+48"},{f:"🇵🇹",n:"Portugal",c:"+351"},
+  {f:"🇶🇦",n:"Qatar",c:"+974"},{f:"🇷🇴",n:"Romania",c:"+40"},{f:"🇷🇺",n:"Russia",c:"+7"},
+  {f:"🇷🇼",n:"Rwanda",c:"+250"},{f:"🇰🇳",n:"Saint Kitts & Nevis",c:"+1-869"},{f:"🇱🇨",n:"Saint Lucia",c:"+1-758"},
+  {f:"🇻🇨",n:"Saint Vincent & Grenadines",c:"+1-784"},{f:"🇼🇸",n:"Samoa",c:"+685"},{f:"🇸🇲",n:"San Marino",c:"+378"},
+  {f:"🇸🇹",n:"Sao Tome & Principe",c:"+239"},{f:"🇸🇦",n:"Saudi Arabia",c:"+966"},{f:"🇸🇳",n:"Senegal",c:"+221"},
+  {f:"🇷🇸",n:"Serbia",c:"+381"},{f:"🇸🇨",n:"Seychelles",c:"+248"},{f:"🇸🇱",n:"Sierra Leone",c:"+232"},
+  {f:"🇸🇬",n:"Singapore",c:"+65"},{f:"🇸🇰",n:"Slovakia",c:"+421"},{f:"🇸🇮",n:"Slovenia",c:"+386"},
+  {f:"🇸🇧",n:"Solomon Islands",c:"+677"},{f:"🇸🇴",n:"Somalia",c:"+252"},{f:"🇿🇦",n:"South Africa",c:"+27"},
+  {f:"🇸🇸",n:"South Sudan",c:"+211"},{f:"🇪🇸",n:"Spain",c:"+34"},{f:"🇱🇰",n:"Sri Lanka",c:"+94"},
+  {f:"🇸🇩",n:"Sudan",c:"+249"},{f:"🇸🇷",n:"Suriname",c:"+597"},{f:"🇸🇪",n:"Sweden",c:"+46"},
+  {f:"🇨🇭",n:"Switzerland",c:"+41"},{f:"🇸🇾",n:"Syria",c:"+963"},{f:"🇹🇼",n:"Taiwan",c:"+886"},
+  {f:"🇹🇯",n:"Tajikistan",c:"+992"},{f:"🇹🇿",n:"Tanzania",c:"+255"},{f:"🇹🇭",n:"Thailand",c:"+66"},
+  {f:"🇹🇱",n:"Timor-Leste",c:"+670"},{f:"🇹🇬",n:"Togo",c:"+228"},{f:"🇹🇴",n:"Tonga",c:"+676"},
+  {f:"🇹🇹",n:"Trinidad & Tobago",c:"+1-868"},{f:"🇹🇳",n:"Tunisia",c:"+216"},{f:"🇹🇷",n:"Turkey",c:"+90"},
+  {f:"🇹🇲",n:"Turkmenistan",c:"+993"},{f:"🇹🇻",n:"Tuvalu",c:"+688"},{f:"🇺🇬",n:"Uganda",c:"+256"},
+  {f:"🇺🇦",n:"Ukraine",c:"+380"},{f:"🇦🇪",n:"United Arab Emirates",c:"+971"},{f:"🇬🇧",n:"United Kingdom",c:"+44"},
+  {f:"🇺🇸",n:"United States",c:"+1"},{f:"🇺🇾",n:"Uruguay",c:"+598"},{f:"🇺🇿",n:"Uzbekistan",c:"+998"},
+  {f:"🇻🇺",n:"Vanuatu",c:"+678"},{f:"🇻🇦",n:"Vatican City",c:"+39-06"},{f:"🇻🇪",n:"Venezuela",c:"+58"},
+  {f:"🇻🇳",n:"Vietnam",c:"+84"},{f:"🇾🇪",n:"Yemen",c:"+967"},{f:"🇿🇲",n:"Zambia",c:"+260"},
+  {f:"🇿🇼",n:"Zimbabwe",c:"+263"}
+];
+
+const selState = { 'cand-cs': {f:'🇮🇳',n:'India',c:'+91'} };
+
+function buildList(sId, filter) {
+    const ul = document.getElementById(sId + '-list');
+    ul.innerHTML = '';
+    const q = (filter || '').toLowerCase();
+    const list = q ? COUNTRIES.filter(co => co.n.toLowerCase().includes(q) || co.c.includes(q)) : COUNTRIES;
+    if (!list.length) {
+        ul.innerHTML = '<li style="padding:12px 14px;color:var(--text-muted);font-size:13px;">No results found</li>';
+        return;
+    }
+    list.forEach(co => {
+        const li = document.createElement('li');
+        li.className = 'country-item' + (selState[sId] && selState[sId].c === co.c ? ' active-item' : '');
+        li.innerHTML = `<span class="ci-flag">${co.f}</span><span class="ci-name">${co.n}</span><span class="ci-code">${co.c}</span>`;
+        li.addEventListener('mousedown', e => { e.preventDefault(); pickCountry(sId, co); });
+        ul.appendChild(li);
+    });
+}
+
+function pickCountry(sId, co) {
+    selState[sId] = co;
+    document.getElementById(sId + '-flag').textContent = co.f;
+    document.getElementById(sId + '-code').textContent = co.c;
+    document.getElementById(sId + '-dd').classList.remove('open');
+    syncPhone(sId);
+}
+
+function toggleDropdown(sId) {
+    const dd = document.getElementById(sId + '-dd');
+    const wasOpen = dd.classList.contains('open');
+    document.querySelectorAll('.country-dropdown').forEach(d => d.classList.remove('open'));
+    if (!wasOpen) {
+        dd.classList.add('open');
+        const si = dd.querySelector('.country-search');
+        si.value = ''; buildList(sId, ''); si.focus();
+    }
+}
+
+function filterCountries(input, sId) { buildList(sId, input.value); }
+
+function syncPhone(sId) {
+    const num = document.getElementById('phone_display').value.trim();
+    const code = (selState[sId] || {c:'+91'}).c;
+    document.getElementById('phone_hidden').value = num ? code + ' ' + num : '';
+}
+
+document.addEventListener('click', e => {
+    document.querySelectorAll('.country-selector').forEach(cs => {
+        if (!cs.contains(e.target)) cs.querySelector('.country-dropdown').classList.remove('open');
+    });
+});
+
+/* ── Validation ── */
+function blockNonAlpha(e) {
+    if (!/[a-zA-Z ]/.test(String.fromCharCode(e.which||e.keyCode))) { e.preventDefault(); return false; }
+}
+function onlyAlpha(input, errId) {
+    const clean = input.value.replace(/[^a-zA-Z ]/g,'');
+    const err = document.getElementById(errId);
+    if (input.value !== clean) { input.value = clean; err && err.classList.add('show'); input.classList.add('is-invalid'); }
+    else { err && err.classList.remove('show'); input.classList.remove('is-invalid'); }
+}
+function blockNonDigit(e) {
+    if (!/[0-9]/.test(String.fromCharCode(e.which||e.keyCode))) { e.preventDefault(); return false; }
+}
+function onlyDigitsOnly(input) { input.value = input.value.replace(/[^0-9]/g,''); }
+
+document.getElementById('registerForm').addEventListener('submit', function(e) {
+    let valid = true;
+    ['first_name','last_name'].forEach(id => {
+        const inp = document.getElementById(id);
+        const err = document.getElementById('err_' + id);
+        if (!inp.value.trim()) { inp.classList.add('is-invalid'); err && err.classList.add('show'); valid = false; }
+    });
+    const p1 = document.querySelector('input[name="password1"]');
+    const p2 = document.getElementById('password2');
+    if (p1.value && p2.value && p1.value !== p2.value) {
+        p2.classList.add('is-invalid');
+        document.getElementById('err_password2').classList.add('show');
+        valid = false;
+    }
+    if (!valid) e.preventDefault();
+    else syncPhone('cand-cs');
+});
+</script>
+{% endblock %}

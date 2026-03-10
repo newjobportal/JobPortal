@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block title %}Saved Jobs – JobPortal{% endblock %}
+
+{% block content %}
+<div class="container" style="padding: 40px 0 80px;">
+    <div style="margin-bottom:28px;">
+        <a href="{% url 'candidate_dashboard' %}" style="color:var(--text-muted);text-decoration:none;font-size:14px;"><i class="fas fa-arrow-left"></i> Dashboard</a>
+        <h1 style="font-size:28px;font-weight:800;margin-top:12px;">Saved Jobs</h1>
+        <p style="color:var(--text-muted);">{{ saved_jobs.count }} saved job{{ saved_jobs.count|pluralize }}</p>
+    </div>
+
+    {% if saved_jobs %}
+    {% for saved in saved_jobs %}
+    <div style="background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:24px;margin-bottom:14px;display:flex;gap:18px;align-items:center;">
+        <div style="width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,var(--ink),#3b3b5c);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;color:#fff;flex-shrink:0;">
+            {{ saved.job.company_name.0|upper }}
+        </div>
+        <div style="flex:1;">
+            <h3 style="font-size:17px;font-weight:700;margin-bottom:3px;">{{ saved.job.title }}</h3>
+            <span style="font-size:14px;color:var(--text-muted);">{{ saved.job.company_name }} · {{ saved.job.location }}</span>
+            <div style="margin-top:8px;display:flex;gap:8px;">
+                <span class="badge badge-blue">{{ saved.job.get_job_type_display }}</span>
+                <span style="font-weight:700;color:var(--accent);">{{ saved.job.get_salary_display }}</span>
+            </div>
+        </div>
+        <div style="display:flex;gap:8px;">
+            <a href="{% url 'job_detail' saved.job.id %}" class="btn btn-primary btn-sm">View Job</a>
+            <a href="{% url 'save_job' saved.job.id %}" class="btn btn-outline btn-sm" style="color:#ef4444;border-color:#ef4444;"><i class="fas fa-trash"></i></a>
+        </div>
+    </div>
+    {% endfor %}
+    {% else %}
+    <div style="text-align:center;padding:80px 0;color:var(--text-muted);">
+        <i class="fas fa-bookmark" style="font-size:48px;opacity:0.3;"></i>
+        <p style="margin-top:16px;">You haven't saved any jobs yet.</p>
+        <a href="{% url 'job_list' %}" class="btn btn-primary btn-sm" style="margin-top:12px;">Browse Jobs</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

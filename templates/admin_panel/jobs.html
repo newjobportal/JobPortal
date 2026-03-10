@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% block title %}Manage Jobs – Admin{% endblock %}
+{% block extra_css %}
+<style>
+    .admin-layout { display: grid; grid-template-columns: 240px 1fr; gap: 32px; padding: 40px 0 80px; }
+    .admin-nav { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    .admin-nav a { display: flex; align-items: center; gap: 12px; padding: 14px 20px; text-decoration: none; color: var(--text); font-size: 14px; font-weight: 500; border-bottom: 1px solid var(--border); transition: all 0.2s; }
+    .admin-nav a:last-child { border-bottom: none; }
+    .admin-nav a:hover { background: var(--surface); }
+    .admin-nav a.active { background: var(--ink); color: #fff; }
+    .admin-nav a .icon { width: 30px; height: 30px; border-radius: 7px; background: rgba(0,0,0,0.05); display: flex; align-items: center; justify-content: center; font-size: 13px; }
+    .section-card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="admin-layout">
+        <aside>
+            <div style="background:var(--ink);border-radius:var(--radius);padding:20px;text-align:center;margin-bottom:16px;">
+                <div style="width:52px;height:52px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:#fff;margin:0 auto 10px;">A</div>
+                <div style="color:#fff;font-weight:700;">Admin Panel</div>
+            </div>
+            <nav class="admin-nav">
+                <a href="{% url 'admin_dashboard' %}"><span class="icon"><i class="fas fa-chart-bar"></i></span> Overview</a>
+                <a href="{% url 'admin_users' %}"><span class="icon"><i class="fas fa-users"></i></span> Users</a>
+                <a href="{% url 'admin_jobs' %}" class="active"><span class="icon"><i class="fas fa-briefcase"></i></span> Jobs</a>
+                <a href="{% url 'admin_applications' %}"><span class="icon"><i class="fas fa-file-alt"></i></span> Applications</a>
+                <a href="{% url 'logout' %}" style="color:#ef4444;"><span class="icon" style="background:#fee2e2;color:#ef4444;"><i class="fas fa-sign-out-alt"></i></span> Logout</a>
+            </nav>
+        </aside>
+        <div>
+            <div style="margin-bottom:24px;">
+                <h1 style="font-size:28px;font-weight:800;">Manage Jobs</h1>
+                <p style="color:var(--text-muted);">{{ jobs.count }} total jobs</p>
+            </div>
+            <div class="section-card">
+                <table class="table">
+                    <thead>
+                        <tr><th>#</th><th>Job Title</th><th>Company</th><th>Posted By</th><th>Applications</th><th>Status</th><th>Actions</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for j in jobs %}
+                        <tr>
+                            <td style="color:var(--text-muted);">{{ forloop.counter }}</td>
+                            <td>
+                                <a href="{% url 'job_detail' j.id %}" style="font-weight:600;color:var(--ink);text-decoration:none;">{{ j.title }}</a>
+                                <br><span style="font-size:12px;color:var(--text-muted);">{{ j.location }}</span>
+                            </td>
+                            <td>{{ j.company_name }}</td>
+                            <td>{{ j.employer.username }}</td>
+                            <td><span class="badge badge-blue">{{ j.get_applications_count }}</span></td>
+                            <td><span class="badge {% if j.is_active %}badge-green{% else %}badge-gray{% endif %}">{% if j.is_active %}Active{% else %}Closed{% endif %}</span></td>
+                            <td>
+                                <form method="POST" action="{% url 'admin_delete_job' j.id %}" style="display:inline;" onsubmit="return confirm('Delete this job?')">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-ghost btn-sm" style="color:#ef4444;"><i class="fas fa-trash"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

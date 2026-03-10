@@ -1,0 +1,410 @@
+{% extends 'base.html' %}
+{% block title %}Browse Jobs – JobPortal{% endblock %}
+{% block extra_css %}
+<style>
+    .jobs-page { display: grid; grid-template-columns: 300px 1fr; gap: 32px; padding: 40px 0 80px; }
+    .filter-card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; margin-bottom: 20px; position: sticky; top: 88px; max-height: calc(100vh - 110px); overflow-y: auto; }
+    .filter-card h3 { font-size: 16px; font-weight: 700; margin-bottom: 20px; }
+    .filter-section { margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 20px; }
+    .filter-section:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+    .filter-section h4 { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin-bottom: 10px; }
+    .job-list-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+    .job-list-header h2 { font-size: 22px; font-weight: 700; }
+    .results-count { color: var(--text-muted); font-size: 14px; }
+    .job-list-item {
+        background: var(--white);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 24px;
+        margin-bottom: 14px;
+        transition: all 0.2s;
+        display: flex;
+        gap: 18px;
+        align-items: flex-start;
+        text-decoration: none;
+        color: inherit;
+    }
+    .job-list-item:hover { transform: translateX(4px); box-shadow: var(--shadow); border-color: transparent; }
+    .co-logo {
+        width: 56px; height: 56px;
+        border-radius: 14px;
+        display: flex; align-items: center; justify-content: center;
+        font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; color: #fff;
+        flex-shrink: 0;
+    }
+    .job-info { flex: 1; }
+    .job-info h3 { font-size: 17px; font-weight: 700; margin-bottom: 4px; }
+    .job-meta { display: flex; gap: 16px; margin: 8px 0; flex-wrap: wrap; }
+    .job-meta span { display: flex; align-items: center; gap: 5px; font-size: 13px; color: var(--text-muted); }
+    .job-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; flex-direction: column; }
+    .empty-state { text-align: center; padding: 80px 24px; }
+    .search-header { background: var(--ink); padding: 40px 0; }
+    .search-bar-inline { display: flex; gap: 8px; max-width: 700px; }
+    .search-bar-inline input {
+        flex: 1; padding: 12px 16px; border-radius: 10px;
+        border: 1.5px solid rgba(255,255,255,0.15);
+        background: rgba(255,255,255,0.08); color: #fff;
+        font-family: 'DM Sans', sans-serif; font-size: 14px; outline: none;
+    }
+    .search-bar-inline input::placeholder { color: rgba(255,255,255,0.4); }
+    .search-bar-inline input:focus { border-color: rgba(255,255,255,0.4); }
+    /* Category select styled */
+    .cat-select { width: 100%; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 9px; font-size: 13px; font-family: 'DM Sans', sans-serif; color: var(--ink); background: var(--white); outline: none; cursor: pointer; transition: border-color 0.2s; }
+    .cat-select:focus { border-color: var(--ink); }
+
+    .suggestions-list-dark {
+        position: absolute;
+        top: calc(100% + 6px);
+        left: 0; right: 0;
+        background: #1a1a2e;
+        border: 1.5px solid rgba(255,255,255,0.12);
+        border-radius: 12px;
+        box-shadow: 0 12px 40px rgba(0,0,0,0.35);
+        list-style: none;
+        z-index: 999;
+        overflow: hidden;
+        max-height: 260px;
+        overflow-y: auto;
+        display: none;
+        min-width: 200px;
+    }
+    .suggestions-list-dark.open { display: block; }
+    .suggestions-list-dark li {
+        display: flex; align-items: center; gap: 10px;
+        padding: 10px 14px; font-size: 13px; color: rgba(255,255,255,0.85);
+        cursor: pointer; transition: background 0.15s;
+        border-bottom: 1px solid rgba(255,255,255,0.07);
+    }
+    .suggestions-list-dark li:last-child { border-bottom: none; }
+    .suggestions-list-dark li:hover, .suggestions-list-dark li.active { background: rgba(255,255,255,0.08); }
+    .suggestions-list-dark li .sug-icon-d { color: var(--accent); font-size: 11px; flex-shrink:0; }
+    .suggestions-list-dark li .sug-main-d { font-weight: 600; }
+    .suggestions-list-dark li .sug-sub-d { font-size: 11px; color: rgba(255,255,255,0.45); }
+</style>
+
+<script>
+// Job List page – Location Autocomplete
+(function () {
+    const input = document.getElementById('locationInputList');
+    const list  = document.getElementById('locationSuggestionsList');
+    if (!input || !list) return;
+    let timer, activeIndex = -1, suggestions = [];
+
+    const popular = [
+        'Mumbai, Maharashtra, India','Delhi, India','Bangalore, Karnataka, India',
+        'Hyderabad, Telangana, India','Chennai, Tamil Nadu, India','Kolkata, West Bengal, India',
+        'Pune, Maharashtra, India','Ahmedabad, Gujarat, India','Jaipur, Rajasthan, India',
+        'Bhubaneswar, Odisha, India','Cuttack, Odisha, India','Balasore, Odisha, India',
+        'Noida, Uttar Pradesh, India','Gurgaon, Haryana, India','Chandigarh, India',
+        'Kochi, Kerala, India','Indore, Madhya Pradesh, India','Nagpur, Maharashtra, India',
+        'Surat, Gujarat, India','Lucknow, Uttar Pradesh, India',
+        'Remote','Work From Home','London, United Kingdom','New York, USA',
+        'Dubai, UAE','Singapore','Toronto, Canada','Sydney, Australia',
+    ];
+
+    function show() { list.classList.add('open'); }
+    function hide() { list.classList.remove('open'); activeIndex = -1; }
+
+    function render(items) {
+        list.innerHTML = ''; suggestions = items;
+        if (!items.length) {
+            list.innerHTML = '<li><span class="sug-icon-d"><i class="fas fa-map-marker-alt"></i></span><div class="sug-main-d" style="color:rgba(255,255,255,0.4);">No locations found</div></li>';
+            show(); return;
+        }
+        items.forEach((name, i) => {
+            const parts = name.split(',');
+            const main = parts[0].trim(), sub = parts.slice(1).join(',').trim();
+            const li = document.createElement('li');
+            li.dataset.index = i;
+            li.innerHTML = `<span class="sug-icon-d"><i class="fas fa-map-marker-alt"></i></span><div><div class="sug-main-d">${main}</div>${sub ? `<div class="sug-sub-d">${sub}</div>` : ''}</div>`;
+            li.addEventListener('mousedown', e => { e.preventDefault(); input.value = name; hide(); });
+            list.appendChild(li);
+        });
+        show();
+    }
+
+    async function fetchAPI(q) {
+        try {
+            const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=7&addressdetails=1&q=${encodeURIComponent(q)}`, { headers: { 'Accept-Language': 'en' } });
+            const data = await res.json();
+            return data.map(item => {
+                const a = item.address;
+                return [a.city||a.town||a.village||a.county||item.display_name.split(',')[0], a.state||'', a.country||''].filter(Boolean).join(', ');
+            }).filter((v,i,a)=>a.indexOf(v)===i);
+        } catch { return []; }
+    }
+
+    input.addEventListener('input', function () {
+        const q = this.value.trim();
+        clearTimeout(timer); activeIndex = -1;
+        if (q.length < 2) { hide(); return; }
+        const instant = popular.filter(c => c.toLowerCase().includes(q.toLowerCase())).slice(0,6);
+        render(instant.length ? instant : []);
+        timer = setTimeout(async () => {
+            const api = await fetchAPI(q);
+            const merged = [...api];
+            instant.forEach(c => { if (!merged.includes(c)) merged.push(c); });
+            render(merged.slice(0, 8));
+        }, 400);
+    });
+
+    input.addEventListener('keydown', function (e) {
+        const items = list.querySelectorAll('li[data-index]');
+        if (!list.classList.contains('open') || !items.length) return;
+        if (e.key==='ArrowDown') { e.preventDefault(); activeIndex = Math.min(activeIndex+1, items.length-1); }
+        else if (e.key==='ArrowUp') { e.preventDefault(); activeIndex = Math.max(activeIndex-1, 0); }
+        else if (e.key==='Enter' && activeIndex>=0) { e.preventDefault(); input.value = suggestions[activeIndex]; hide(); }
+        else if (e.key==='Escape') hide();
+        items.forEach((li,i) => li.classList.toggle('active', i===activeIndex));
+        if (activeIndex>=0) items[activeIndex].scrollIntoView({block:'nearest'});
+    });
+
+    document.addEventListener('click', e => { if (!input.contains(e.target) && !list.contains(e.target)) hide(); });
+    input.addEventListener('focus', function() { if (this.value.trim().length>=2 && suggestions.length) show(); });
+})();
+</script>
+
+{% endblock %}
+
+{% block content %}
+<div class="search-header">
+    <div class="container">
+        <h1 style="color:#fff;font-size:28px;margin-bottom:16px;">Find Your Perfect Job</h1>
+        <form method="GET" action="">
+            <div class="search-bar-inline">
+                <input type="text" name="keyword" value="{{ request.GET.keyword }}" placeholder="Job title, skills, company..." autocomplete="off">
+                <div style="position:relative;flex:1;">
+                    <input type="text" name="location" id="locationInputList" value="{{ request.GET.location }}" placeholder="Location" autocomplete="off" style="width:100%;padding:12px 16px;border-radius:10px;border:1.5px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.08);color:#fff;font-family:'DM Sans',sans-serif;font-size:14px;outline:none;">
+                    <ul id="locationSuggestionsList" class="suggestions-list-dark"></ul>
+                </div>
+                <button type="submit" class="btn btn-accent">Search</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="container">
+    <div class="jobs-page">
+        <!-- FILTERS -->
+        <aside>
+            <div class="filter-card">
+                <h3><i class="fas fa-filter" style="color:var(--accent);"></i> Filters</h3>
+                <form method="GET" action="">
+                    {% if request.GET.keyword %}<input type="hidden" name="keyword" value="{{ request.GET.keyword }}">{% endif %}
+                    {% if request.GET.location %}<input type="hidden" name="location" value="{{ request.GET.location }}">{% endif %}
+
+                    <div class="filter-section">
+                        <h4>Category</h4>
+                        <select name="category" class="cat-select" onchange="this.form.submit()">
+                            <option value="">All Categories</option>
+                            <option value="information-technology-it" {% if request.GET.category == 'information-technology-it' %}selected{% endif %}>Information Technology (IT)</option>
+                            <option value="software-development" {% if request.GET.category == 'software-development' %}selected{% endif %}>Software Development</option>
+                            <option value="web-development" {% if request.GET.category == 'web-development' %}selected{% endif %}>Web Development</option>
+                            <option value="mobile-app-development" {% if request.GET.category == 'mobile-app-development' %}selected{% endif %}>Mobile App Development</option>
+                            <option value="qa-software-testing" {% if request.GET.category == 'qa-software-testing' %}selected{% endif %}>QA Engineer / Software Testing</option>
+                            <option value="data-science-ai" {% if request.GET.category == 'data-science-ai' %}selected{% endif %}>Data Science / AI</option>
+                            <option value="cyber-security" {% if request.GET.category == 'cyber-security' %}selected{% endif %}>Cyber Security</option>
+                            <option value="cloud-computing-devops" {% if request.GET.category == 'cloud-computing-devops' %}selected{% endif %}>Cloud Computing / DevOps</option>
+                            <option value="business-management" {% if request.GET.category == 'business-management' %}selected{% endif %}>Business &amp; Management</option>
+                            <option value="human-resources" {% if request.GET.category == 'human-resources' %}selected{% endif %}>Human Resources (HR)</option>
+                            <option value="sales" {% if request.GET.category == 'sales' %}selected{% endif %}>Sales</option>
+                            <option value="marketing-digital" {% if request.GET.category == 'marketing-digital' %}selected{% endif %}>Marketing / Digital Marketing</option>
+                            <option value="finance-accounting" {% if request.GET.category == 'finance-accounting' %}selected{% endif %}>Finance &amp; Accounting</option>
+                            <option value="banking" {% if request.GET.category == 'banking' %}selected{% endif %}>Banking</option>
+                            <option value="graphic-design" {% if request.GET.category == 'graphic-design' %}selected{% endif %}>Graphic Design</option>
+                            <option value="ui-ux-design" {% if request.GET.category == 'ui-ux-design' %}selected{% endif %}>UI/UX Design</option>
+                            <option value="content-writing" {% if request.GET.category == 'content-writing' %}selected{% endif %}>Content Writing</option>
+                            <option value="healthcare" {% if request.GET.category == 'healthcare' %}selected{% endif %}>Healthcare</option>
+                            <option value="education-teaching" {% if request.GET.category == 'education-teaching' %}selected{% endif %}>Education / Teaching</option>
+                            <option value="mechanical-engineering" {% if request.GET.category == 'mechanical-engineering' %}selected{% endif %}>Mechanical Engineering</option>
+                            <option value="civil-engineering" {% if request.GET.category == 'civil-engineering' %}selected{% endif %}>Civil Engineering</option>
+                            <option value="electrical-engineering" {% if request.GET.category == 'electrical-engineering' %}selected{% endif %}>Electrical Engineering</option>
+                            <option value="customer-support" {% if request.GET.category == 'customer-support' %}selected{% endif %}>Customer Support</option>
+                            <option value="logistics-supply-chain" {% if request.GET.category == 'logistics-supply-chain' %}selected{% endif %}>Logistics &amp; Supply Chain</option>
+                            <option value="hospitality-tourism" {% if request.GET.category == 'hospitality-tourism' %}selected{% endif %}>Hospitality &amp; Tourism</option>
+                            <option value="construction" {% if request.GET.category == 'construction' %}selected{% endif %}>Construction</option>
+                            <option value="government-jobs" {% if request.GET.category == 'government-jobs' %}selected{% endif %}>Government Jobs</option>
+                            <option value="remote-jobs" {% if request.GET.category == 'remote-jobs' %}selected{% endif %}>Remote Jobs</option>
+                            <option value="internship-fresher-jobs" {% if request.GET.category == 'internship-fresher-jobs' %}selected{% endif %}>Internship / Fresher Jobs</option>
+                            <option value="legal-compliance" {% if request.GET.category == 'legal-compliance' %}selected{% endif %}>Legal &amp; Compliance</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-section">
+                        <h4>Job Type</h4>
+                        <select name="job_type" class="cat-select" onchange="this.form.submit()">
+                            <option value="">All Types</option>
+                            <option value="full_time" {% if request.GET.job_type == 'full_time' %}selected{% endif %}>Full Time</option>
+                            <option value="part_time" {% if request.GET.job_type == 'part_time' %}selected{% endif %}>Part Time</option>
+                            <option value="contract" {% if request.GET.job_type == 'contract' %}selected{% endif %}>Contract</option>
+                            <option value="internship" {% if request.GET.job_type == 'internship' %}selected{% endif %}>Internship</option>
+                            <option value="remote" {% if request.GET.job_type == 'remote' %}selected{% endif %}>Remote</option>
+                            <option value="freelance" {% if request.GET.job_type == 'freelance' %}selected{% endif %}>Freelance</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-section">
+                        <h4>Experience Level</h4>
+                        <select name="experience_level" class="cat-select" onchange="this.form.submit()">
+                            <option value="">All Levels</option>
+                            <option value="entry" {% if request.GET.experience_level == 'entry' %}selected{% endif %}>Entry Level (0-1 yrs)</option>
+                            <option value="junior" {% if request.GET.experience_level == 'junior' %}selected{% endif %}>Junior (1-3 yrs)</option>
+                            <option value="mid" {% if request.GET.experience_level == 'mid' %}selected{% endif %}>Mid Level (3-5 yrs)</option>
+                            <option value="senior" {% if request.GET.experience_level == 'senior' %}selected{% endif %}>Senior (5-8 yrs)</option>
+                            <option value="lead" {% if request.GET.experience_level == 'lead' %}selected{% endif %}>Lead/Manager (8+ yrs)</option>
+                        </select>
+                    </div>
+
+                    {% if request.GET.keyword or request.GET.location or request.GET.category or request.GET.job_type or request.GET.experience_level %}
+                    <a href="{% url 'job_list' %}" class="btn btn-outline" style="width:100%;justify-content:center;margin-top:4px;">
+                        <i class="fas fa-times"></i> Clear Filters
+                    </a>
+                    {% endif %}
+                </form>
+            </div>
+        </aside>
+
+        <!-- JOB LISTINGS -->
+        <div>
+            <div class="job-list-header">
+                <h2>Available Jobs</h2>
+                <span class="results-count">{{ total_results }} job{{ total_results|pluralize }} found</span>
+            </div>
+
+            {% if jobs %}
+                {% for job in jobs %}
+                <a href="{% url 'job_detail' job.id %}" class="job-list-item">
+                    {% with logo=job.employer.employer_profile.company_logo %}
+                    {% if logo %}
+                    <img src="{{ logo.url }}" alt="{{ job.company_name }}"
+                         style="width:52px;height:52px;border-radius:14px;object-fit:contain;border:1px solid var(--border);background:#fff;padding:4px;flex-shrink:0;">
+                    {% else %}
+                    <div class="co-logo" style="background:linear-gradient(135deg,{% cycle '#6366f1' '#f59e0b' '#10b981' '#ef4444' '#8b5cf6' '#0ea5e9' '#f43f5e' '#14b8a6' %},{% cycle '#3b82f6' '#ef4444' '#06b6d4' '#f97316' '#ec4899' '#6366f1' '#fb923c' '#8b5cf6' %})">
+                        {{ job.company_name.0|upper }}
+                    </div>
+                    {% endif %}
+                    {% endwith %}
+                    <div class="job-info">
+                        <h3>{{ job.title }}</h3>
+                        <div style="font-size:14px;color:var(--text-muted);font-weight:500;">{{ job.company_name }}</div>
+                        <div class="job-meta">
+                            <span><i class="fas fa-map-marker-alt"></i> {{ job.location }}</span>
+                            <span><i class="fas fa-clock"></i> {{ job.get_job_type_display }}</span>
+                            <span><i class="fas fa-layer-group"></i> {{ job.get_experience_level_display }}</span>
+                            {% if job.category %}<span><i class="fas fa-tag"></i> {{ job.category.name }}</span>{% endif %}
+                            {% if job.application_deadline %}<span><i class="fas fa-calendar"></i> Due {{ job.application_deadline }}</span>{% endif %}
+                        </div>
+                        <div style="display:flex;gap:8px;align-items:center;margin-top:4px;">
+                            <span style="font-weight:700;color:var(--accent);font-size:15px;">{{ job.get_salary_display }}</span>
+                            <span class="badge badge-{% if job.job_type == 'remote' %}green{% elif job.job_type == 'full_time' %}blue{% elif job.job_type == 'internship' %}purple{% else %}gray{% endif %}">
+                                {{ job.get_job_type_display }}
+                            </span>
+                            {% if job.id in applied_job_ids %}<span class="badge badge-green"><i class="fas fa-check"></i> Applied</span>{% endif %}
+                            {% if job.id in saved_job_ids %}<span class="badge badge-blue"><i class="fas fa-bookmark"></i> Saved</span>{% endif %}
+                        </div>
+                    </div>
+                    <div class="job-actions" onclick="event.preventDefault()">
+                        {% if user.is_authenticated and user.is_candidate %}
+                        <a href="{% url 'save_job' job.id %}" class="btn btn-outline btn-sm" title="{% if job.id in saved_job_ids %}Unsave{% else %}Save{% endif %}">
+                            <i class="fa{% if job.id in saved_job_ids %}s{% else %}r{% endif %} fa-bookmark"></i>
+                        </a>
+                        {% endif %}
+                        <span style="font-size:12px;color:var(--text-muted);text-align:center;">{{ job.get_applications_count }} applied</span>
+                    </div>
+                </a>
+                {% endfor %}
+            {% else %}
+            <div class="empty-state">
+                <div style="font-size:48px;color:var(--border);margin-bottom:16px;"><i class="fas fa-search"></i></div>
+                <h3 style="margin-bottom:8px;">No jobs found</h3>
+                <p style="color:var(--text-muted);margin-bottom:20px;">Try adjusting your search filters or keywords.</p>
+                <a href="{% url 'job_list' %}" class="btn btn-primary">Clear Filters</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+// Job List page – Location Autocomplete
+(function () {
+    const input = document.getElementById('locationInputList');
+    const list  = document.getElementById('locationSuggestionsList');
+    if (!input || !list) return;
+    let timer, activeIndex = -1, suggestions = [];
+
+    const popular = [
+        'Mumbai, Maharashtra, India','Delhi, India','Bangalore, Karnataka, India',
+        'Hyderabad, Telangana, India','Chennai, Tamil Nadu, India','Kolkata, West Bengal, India',
+        'Pune, Maharashtra, India','Ahmedabad, Gujarat, India','Jaipur, Rajasthan, India',
+        'Bhubaneswar, Odisha, India','Cuttack, Odisha, India','Balasore, Odisha, India',
+        'Noida, Uttar Pradesh, India','Gurgaon, Haryana, India','Chandigarh, India',
+        'Kochi, Kerala, India','Indore, Madhya Pradesh, India','Nagpur, Maharashtra, India',
+        'Surat, Gujarat, India','Lucknow, Uttar Pradesh, India',
+        'Remote','Work From Home','London, United Kingdom','New York, USA',
+        'Dubai, UAE','Singapore','Toronto, Canada','Sydney, Australia',
+    ];
+
+    function show() { list.classList.add('open'); }
+    function hide() { list.classList.remove('open'); activeIndex = -1; }
+
+    function render(items) {
+        list.innerHTML = ''; suggestions = items;
+        if (!items.length) {
+            list.innerHTML = '<li><span class="sug-icon-d"><i class="fas fa-map-marker-alt"></i></span><div class="sug-main-d" style="color:rgba(255,255,255,0.4);">No locations found</div></li>';
+            show(); return;
+        }
+        items.forEach((name, i) => {
+            const parts = name.split(',');
+            const main = parts[0].trim(), sub = parts.slice(1).join(',').trim();
+            const li = document.createElement('li');
+            li.dataset.index = i;
+            li.innerHTML = `<span class="sug-icon-d"><i class="fas fa-map-marker-alt"></i></span><div><div class="sug-main-d">${main}</div>${sub ? `<div class="sug-sub-d">${sub}</div>` : ''}</div>`;
+            li.addEventListener('mousedown', e => { e.preventDefault(); input.value = name; hide(); });
+            list.appendChild(li);
+        });
+        show();
+    }
+
+    async function fetchAPI(q) {
+        try {
+            const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=7&addressdetails=1&q=${encodeURIComponent(q)}`, { headers: { 'Accept-Language': 'en' } });
+            const data = await res.json();
+            return data.map(item => {
+                const a = item.address;
+                return [a.city||a.town||a.village||a.county||item.display_name.split(',')[0], a.state||'', a.country||''].filter(Boolean).join(', ');
+            }).filter((v,i,a)=>a.indexOf(v)===i);
+        } catch { return []; }
+    }
+
+    input.addEventListener('input', function () {
+        const q = this.value.trim();
+        clearTimeout(timer); activeIndex = -1;
+        if (q.length < 2) { hide(); return; }
+        const instant = popular.filter(c => c.toLowerCase().includes(q.toLowerCase())).slice(0,6);
+        render(instant.length ? instant : []);
+        timer = setTimeout(async () => {
+            const api = await fetchAPI(q);
+            const merged = [...api];
+            instant.forEach(c => { if (!merged.includes(c)) merged.push(c); });
+            render(merged.slice(0, 8));
+        }, 400);
+    });
+
+    input.addEventListener('keydown', function (e) {
+        const items = list.querySelectorAll('li[data-index]');
+        if (!list.classList.contains('open') || !items.length) return;
+        if (e.key==='ArrowDown') { e.preventDefault(); activeIndex = Math.min(activeIndex+1, items.length-1); }
+        else if (e.key==='ArrowUp') { e.preventDefault(); activeIndex = Math.max(activeIndex-1, 0); }
+        else if (e.key==='Enter' && activeIndex>=0) { e.preventDefault(); input.value = suggestions[activeIndex]; hide(); }
+        else if (e.key==='Escape') hide();
+        items.forEach((li,i) => li.classList.toggle('active', i===activeIndex));
+        if (activeIndex>=0) items[activeIndex].scrollIntoView({block:'nearest'});
+    });
+
+    document.addEventListener('click', e => { if (!input.contains(e.target) && !list.contains(e.target)) hide(); });
+    input.addEventListener('focus', function() { if (this.value.trim().length>=2 && suggestions.length) show(); });
+})();
+</script>
+
+{% endblock %}

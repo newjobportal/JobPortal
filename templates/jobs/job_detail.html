@@ -1,0 +1,227 @@
+{% extends 'base.html' %}
+{% block title %}{{ job.title }} – JobPortal{% endblock %}
+{% block extra_css %}
+<style>
+    .job-detail-layout { display: grid; grid-template-columns: 1fr 340px; gap: 32px; padding: 40px 0 80px; }
+    .job-main-card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    .job-header-band {
+        background: var(--ink);
+        padding: 36px;
+        position: relative;
+    }
+    .job-header-band::after {
+        content: '';
+        position: absolute;
+        top: 0; right: 0; bottom: 0;
+        width: 40%;
+        background: radial-gradient(ellipse at right, rgba(255,77,0,0.15), transparent);
+    }
+    .job-logo {
+        width: 72px; height: 72px;
+        border-radius: 18px;
+        background: rgba(255,255,255,0.1);
+        display: flex; align-items: center; justify-content: center;
+        font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; color: #fff;
+        border: 2px solid rgba(255,255,255,0.15);
+        margin-bottom: 20px;
+    }
+    .job-header-band h1 { color: #fff; font-size: 28px; margin-bottom: 6px; }
+    .job-header-band .co { color: rgba(255,255,255,0.7); font-size: 16px; }
+    .job-header-meta { display: flex; gap: 20px; flex-wrap: wrap; margin-top: 16px; }
+    .job-header-meta span { display: flex; align-items: center; gap: 6px; color: rgba(255,255,255,0.6); font-size: 14px; }
+    .job-content { padding: 36px; }
+    .job-section { margin-bottom: 32px; }
+    .job-section h3 { font-size: 18px; font-weight: 700; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+    .job-section p, .job-section ul { color: var(--text); line-height: 1.8; font-size: 15px; }
+    .job-section ul { padding-left: 20px; }
+    .job-section ul li { margin-bottom: 6px; }
+    .skills-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+    .skill-chip { background: var(--surface-2); padding: 6px 14px; border-radius: 100px; font-size: 13px; font-weight: 600; }
+
+    /* SIDEBAR */
+    .sidebar-card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px; margin-bottom: 20px; }
+    .apply-section { text-align: center; }
+    .salary-display { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; color: var(--accent); margin: 8px 0; }
+    .job-details-list { list-style: none; }
+    .job-details-list li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+    .job-details-list li:last-child { border-bottom: none; }
+    .detail-icon { width: 34px; height: 34px; border-radius: 8px; background: var(--surface-2); display: flex; align-items: center; justify-content: center; color: var(--text-muted); font-size: 14px; flex-shrink: 0; }
+    .detail-info .label { font-size: 11px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+    .detail-info .value { font-weight: 600; font-size: 14px; color: var(--ink); }
+
+    .similar-job { display: flex; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); text-decoration: none; color: inherit; }
+    .similar-job:last-child { border-bottom: none; }
+    .similar-job:hover h4 { color: var(--accent); }
+    .sim-logo { width: 40px; height: 40px; border-radius: 10px; background: linear-gradient(135deg, var(--ink), #3b3b5c); display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; font-size: 14px; flex-shrink: 0; }
+    .similar-job h4 { font-size: 14px; font-weight: 600; transition: color 0.2s; }
+    .similar-job span { font-size: 12px; color: var(--text-muted); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div style="padding: 24px 0 0; display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text-muted);">
+        <a href="{% url 'home' %}" style="color:var(--text-muted);text-decoration:none;">Home</a>
+        <i class="fas fa-chevron-right" style="font-size:10px;"></i>
+        <a href="{% url 'job_list' %}" style="color:var(--text-muted);text-decoration:none;">Jobs</a>
+        <i class="fas fa-chevron-right" style="font-size:10px;"></i>
+        <span style="color:var(--ink);font-weight:600;">{{ job.title }}</span>
+    </div>
+
+    <div class="job-detail-layout">
+        <!-- MAIN CONTENT -->
+        <div>
+            <div class="job-main-card">
+                <div class="job-header-band">
+                    {% with logo=job.employer.employer_profile.company_logo %}
+                    {% if logo %}
+                    <img src="{{ logo.url }}" alt="{{ job.company_name }}" class="job-logo"
+                         style="object-fit:contain;background:#fff;padding:4px;border:1px solid rgba(255,255,255,0.3);">
+                    {% else %}
+                    <div class="job-logo">{{ job.company_name.0|upper }}</div>
+                    {% endif %}
+                    {% endwith %}
+                    <h1>{{ job.title }}</h1>
+                    <div class="co">{{ job.company_name }}</div>
+                    <div class="job-header-meta">
+                        <span><i class="fas fa-map-marker-alt"></i> {{ job.location }}</span>
+                        <span><i class="fas fa-clock"></i> {{ job.get_job_type_display }}</span>
+                        <span><i class="fas fa-layer-group"></i> {{ job.get_experience_level_display }}</span>
+                        <span><i class="fas fa-eye"></i> {{ job.views_count }} views</span>
+                        <span><i class="fas fa-users"></i> {{ job.get_applications_count }} applicants</span>
+                    </div>
+                </div>
+                <div class="job-content">
+                    <div class="job-section">
+                        <h3>Job Description</h3>
+                        <p>{{ job.description|linebreaks }}</p>
+                    </div>
+                    {% if job.requirements %}
+                    <div class="job-section">
+                        <h3>Requirements</h3>
+                        <p>{{ job.requirements|linebreaks }}</p>
+                    </div>
+                    {% endif %}
+                    {% if job.benefits %}
+                    <div class="job-section">
+                        <h3>Benefits & Perks</h3>
+                        <p>{{ job.benefits|linebreaks }}</p>
+                    </div>
+                    {% endif %}
+                    {% if job.skills_required %}
+                    <div class="job-section">
+                        <h3>Skills Required</h3>
+                        <div class="skills-list">
+                            {% for skill in job.skills_required.split %}
+                            <span class="skill-chip">{{ skill }}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- SIDEBAR -->
+        <div>
+            <div class="sidebar-card apply-section">
+                <div style="font-size:13px;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:0.04em;">Salary</div>
+                <div class="salary-display">{{ job.get_salary_display }}</div>
+                <div style="display:flex;gap:8px;margin:16px 0;">
+                    <span class="badge badge-{% if job.job_type == 'remote' %}green{% elif job.job_type == 'full_time' %}blue{% else %}gray{% endif %}" style="flex:1;justify-content:center;">{{ job.get_job_type_display }}</span>
+                    {% if job.application_deadline %}
+                    <span class="badge badge-orange" style="flex:1;justify-content:center;">Due {{ job.application_deadline }}</span>
+                    {% endif %}
+                </div>
+                {% if user.is_authenticated and user.is_candidate %}
+                    {% if has_applied %}
+                    <div class="badge badge-green" style="width:100%;justify-content:center;padding:12px;font-size:13px;">
+                        <i class="fas fa-check-circle"></i> You've already applied
+                    </div>
+                    {% else %}
+                    <a href="{% url 'apply_job' job.id %}" class="btn btn-accent btn-lg" style="width:100%;justify-content:center;">
+                        <i class="fas fa-paper-plane"></i> Apply Now
+                    </a>
+                    {% endif %}
+                    <a href="{% url 'save_job' job.id %}" class="btn btn-outline btn-sm" style="width:100%;justify-content:center;margin-top:10px;">
+                        <i class="fa{% if is_saved %}s{% else %}r{% endif %} fa-bookmark"></i>
+                        {% if is_saved %}Saved{% else %}Save Job{% endif %}
+                    </a>
+                {% elif not user.is_authenticated %}
+                <a href="{% url 'login' %}?next={{ request.path }}" class="btn btn-primary btn-lg" style="width:100%;justify-content:center;">
+                    <i class="fas fa-sign-in-alt"></i> Login to Apply
+                </a>
+                <p style="font-size:12px;color:var(--text-muted);margin-top:10px;">
+                    Don't have an account? <a href="{% url 'register_candidate' %}" style="color:var(--accent);">Sign up free</a>
+                </p>
+                {% endif %}
+            </div>
+
+            <div class="sidebar-card">
+                <h3 style="font-size:16px;font-weight:700;margin-bottom:16px;">Job Details</h3>
+                <ul class="job-details-list">
+                    <li>
+                        <div class="detail-icon"><i class="fas fa-briefcase"></i></div>
+                        <div class="detail-info">
+                            <div class="label">Job Type</div>
+                            <div class="value">{{ job.get_job_type_display }}</div>
+                        </div>
+                    </li>
+                    <li>
+                        <div class="detail-icon"><i class="fas fa-layer-group"></i></div>
+                        <div class="detail-info">
+                            <div class="label">Experience</div>
+                            <div class="value">{{ job.get_experience_level_display }}</div>
+                        </div>
+                    </li>
+                    <li>
+                        <div class="detail-icon"><i class="fas fa-map-marker-alt"></i></div>
+                        <div class="detail-info">
+                            <div class="label">Location</div>
+                            <div class="value">{{ job.location }}</div>
+                        </div>
+                    </li>
+                    {% if job.category %}
+                    <li>
+                        <div class="detail-icon"><i class="fas fa-tag"></i></div>
+                        <div class="detail-info">
+                            <div class="label">Category</div>
+                            <div class="value">{{ job.category.name }}</div>
+                        </div>
+                    </li>
+                    {% endif %}
+                    <li>
+                        <div class="detail-icon"><i class="fas fa-calendar-plus"></i></div>
+                        <div class="detail-info">
+                            <div class="label">Posted</div>
+                            <div class="value">{{ job.posted_at|date:"M d, Y" }}</div>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+
+            {% if similar_jobs %}
+            <div class="sidebar-card">
+                <h3 style="font-size:16px;font-weight:700;margin-bottom:16px;">Similar Jobs</h3>
+                {% for sj in similar_jobs %}
+                <a href="{% url 'job_detail' sj.id %}" class="similar-job">
+                    {% with slogo=sj.employer.employer_profile.company_logo %}
+                    {% if slogo %}
+                    <img src="{{ slogo.url }}" alt="{{ sj.company_name }}"
+                         style="width:40px;height:40px;border-radius:10px;object-fit:contain;background:#fff;padding:3px;border:1px solid var(--border);flex-shrink:0;">
+                    {% else %}
+                    <div class="sim-logo">{{ sj.company_name.0|upper }}</div>
+                    {% endif %}
+                    {% endwith %}
+                    <div>
+                        <h4>{{ sj.title }}</h4>
+                        <span>{{ sj.company_name }} · {{ sj.location }}</span>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

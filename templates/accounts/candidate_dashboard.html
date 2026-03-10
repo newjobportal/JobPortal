@@ -1,0 +1,151 @@
+{% extends 'base.html' %}
+{% block title %}My Dashboard – JobPortal{% endblock %}
+{% block extra_css %}
+<style>
+    .dashboard { display: grid; grid-template-columns: 260px 1fr; gap: 32px; padding: 40px 0 80px; }
+    .sidebar { }
+    .profile-card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px; text-align: center; margin-bottom: 16px; }
+    .avatar-big { width: 80px; height: 80px; border-radius: 50%; background: var(--ink); color: #fff; font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; }
+    .nav-menu { list-style: none; background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    .nav-menu a { display: flex; align-items: center; gap: 12px; padding: 14px 20px; text-decoration: none; color: var(--text); font-size: 14px; font-weight: 500; transition: all 0.2s; border-bottom: 1px solid var(--border); }
+    .nav-menu a:last-child { border-bottom: none; }
+    .nav-menu a:hover { background: var(--surface); color: var(--ink); }
+    .nav-menu a .icon { width: 34px; height: 34px; border-radius: 8px; display: flex; align-items: center; justify-content: center; background: var(--surface-2); font-size: 13px; color: var(--text-muted); }
+    .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px; }
+    .stat-card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+    .stat-card .num { font-family: 'Syne', sans-serif; font-size: 32px; font-weight: 800; }
+    .stat-card .lbl { font-size: 12px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; margin-top: 4px; }
+    .app-item { display: flex; gap: 16px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--border); }
+    .app-item:last-child { border-bottom: none; }
+    .app-logo { width: 44px; height: 44px; border-radius: 10px; background: linear-gradient(135deg, var(--ink), #3b3b5c); display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; font-size: 16px; flex-shrink: 0; }
+    .app-info { flex: 1; }
+    .app-info h4 { font-size: 15px; font-weight: 600; margin-bottom: 2px; }
+    .app-info span { font-size: 13px; color: var(--text-muted); }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+    .dot-applied { background: #3b82f6; }
+    .dot-reviewing { background: #f59e0b; }
+    .dot-shortlisted { background: #8b5cf6; }
+    .dot-selected { background: #10b981; }
+    .dot-rejected { background: #ef4444; }
+    .resume-banner { background: linear-gradient(135deg, var(--ink), #2d2d5c); border-radius: var(--radius); padding: 24px; color: #fff; display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+    .section-card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; margin-bottom: 20px; }
+    .section-card h3 { font-size: 18px; font-weight: 700; margin-bottom: 20px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="dashboard">
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="profile-card">
+                {% if user.profile_picture %}
+                <img src="{{ user.profile_picture.url }}" alt="{{ user.get_full_name }}"
+                     style="width:80px;height:80px;border-radius:50%;object-fit:cover;border:2px solid var(--border);display:block;margin:0 auto 16px;">
+                {% else %}
+                <div class="avatar-big">{{ user.first_name.0|default:user.username.0|upper }}</div>
+                {% endif %}
+                <h3 style="font-size:18px;">{{ user.get_full_name|default:user.username }}</h3>
+                <p style="font-size:13px;color:var(--text-muted);">{{ user.email }}</p>
+                {% if profile.location %}
+                <p style="font-size:13px;color:var(--text-muted);margin-top:4px;"><i class="fas fa-map-marker-alt"></i> {{ profile.location }}</p>
+                {% endif %}
+                <a href="{% url 'edit_candidate_profile' %}" class="btn btn-outline btn-sm" style="width:100%;justify-content:center;margin-top:16px;">
+                    <i class="fas fa-edit"></i> Edit Profile
+                </a>
+            </div>
+            <ul class="nav-menu">
+                <li><a href="{% url 'candidate_dashboard' %}">
+                    <span class="icon"><i class="fas fa-home"></i></span> Dashboard
+                </a></li>
+                <li><a href="{% url 'job_list' %}">
+                    <span class="icon"><i class="fas fa-search"></i></span> Browse Jobs
+                </a></li>
+                <li><a href="{% url 'saved_jobs' %}">
+                    <span class="icon"><i class="fas fa-bookmark"></i></span> Saved Jobs
+                </a></li>
+                <li><a href="{% url 'edit_candidate_profile' %}">
+                    <span class="icon"><i class="fas fa-user"></i></span> My Profile
+                </a></li>
+                <li><a href="{% url 'logout' %}" style="color:#ef4444;">
+                    <span class="icon" style="background:#fee2e2;color:#ef4444;"><i class="fas fa-sign-out-alt"></i></span> Logout
+                </a></li>
+            </ul>
+        </aside>
+
+        <!-- MAIN -->
+        <div>
+            {% if not profile.resume %}
+            <div class="resume-banner">
+                <div>
+                    <h3 style="font-size:18px;margin-bottom:4px;">Upload Your Resume</h3>
+                    <p style="color:rgba(255,255,255,0.7);font-size:14px;">Employers can't view your profile without a resume.</p>
+                </div>
+                <a href="{% url 'edit_candidate_profile' %}" class="btn btn-accent">Upload Now →</a>
+            </div>
+            {% endif %}
+
+            <div class="stats-row">
+                <div class="stat-card">
+                    <div class="num">{{ total_applied }}</div>
+                    <div class="lbl">Applied</div>
+                </div>
+                <div class="stat-card" style="border-color:#dbeafe;">
+                    <div class="num" style="color:var(--blue);">{{ pending }}</div>
+                    <div class="lbl">Pending</div>
+                </div>
+                <div class="stat-card" style="border-color:#d1fae5;">
+                    <div class="num" style="color:var(--green);">{{ selected }}</div>
+                    <div class="lbl">Selected</div>
+                </div>
+                <div class="stat-card" style="border-color:#fee2e2;">
+                    <div class="num" style="color:#ef4444;">{{ rejected }}</div>
+                    <div class="lbl">Rejected</div>
+                </div>
+            </div>
+
+            <div class="section-card">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+                    <h3 style="margin:0;">My Applications</h3>
+                    <a href="{% url 'job_list' %}" class="btn btn-accent btn-sm"><i class="fas fa-search"></i> Find More Jobs</a>
+                </div>
+                {% if applications %}
+                {% for app in applications %}
+                <div class="app-item">
+                    <div class="app-logo">{{ app.job.company_name.0|upper }}</div>
+                    <div class="app-info">
+                        <h4>{{ app.job.title }}</h4>
+                        <span>{{ app.job.company_name }} · {{ app.job.location }}</span>
+                    </div>
+                    <div style="text-align:right;">
+                        <div class="badge badge-{% if app.status == 'selected' %}green{% elif app.status == 'rejected' %}red{% elif app.status == 'shortlisted' %}purple{% elif app.status == 'reviewing' %}orange{% else %}blue{% endif %}">
+                            <span class="status-dot dot-{{ app.status }}"></span>
+                            {{ app.get_status_display }}
+                        </div>
+                        <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">{{ app.applied_at|date:"M d, Y" }}</div>
+                    </div>
+                </div>
+                {% endfor %}
+                {% else %}
+                <div style="text-align:center;padding:48px 0;color:var(--text-muted);">
+                    <i class="fas fa-paper-plane" style="font-size:36px;opacity:0.3;"></i>
+                    <p style="margin-top:12px;">You haven't applied to any jobs yet.</p>
+                    <a href="{% url 'job_list' %}" class="btn btn-primary btn-sm" style="margin-top:12px;">Browse Jobs</a>
+                </div>
+                {% endif %}
+            </div>
+
+            {% if profile.skills %}
+            <div class="section-card">
+                <h3>My Skills</h3>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                    {% for skill in profile.skills.split %}
+                    <span style="background:var(--surface-2);padding:6px 14px;border-radius:100px;font-size:13px;font-weight:600;">{{ skill }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

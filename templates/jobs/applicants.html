@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+{% block title %}Applicants for {{ job.title }} – JobPortal{% endblock %}
+{% block extra_css %}
+<style>
+    .applicants-page { padding: 40px 0 80px; }
+    .job-header-bar { background: var(--ink); padding: 28px 0; margin-bottom: 32px; }
+    .job-header-bar h1 { color: #fff; font-size: 24px; margin-bottom: 4px; }
+    .job-header-bar span { color: rgba(255,255,255,0.6); font-size: 14px; }
+    .applicant-card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; margin-bottom: 16px; display: flex; gap: 20px; align-items: flex-start; }
+    .app-avatar { width: 52px; height: 52px; border-radius: 50%; background: var(--surface-2); display: flex; align-items: center; justify-content: center; font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 800; color: var(--ink); flex-shrink: 0; }
+    .app-main { flex: 1; }
+    .app-main h3 { font-size: 17px; font-weight: 700; margin-bottom: 2px; }
+    .app-main .email { font-size: 13px; color: var(--text-muted); margin-bottom: 8px; }
+    .app-skills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .skill-pill { background: var(--surface-2); padding: 3px 10px; border-radius: 100px; font-size: 12px; font-weight: 500; }
+    .app-actions { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+    .status-form { display: flex; gap: 8px; align-items: center; }
+    .filter-tabs { display: flex; gap: 8px; margin-bottom: 24px; flex-wrap: wrap; }
+    .filter-tab { padding: 8px 16px; border-radius: 100px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1.5px solid var(--border); background: var(--white); text-decoration: none; color: var(--text); transition: all 0.2s; }
+    .filter-tab:hover, .filter-tab.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="job-header-bar">
+    <div class="container">
+        <a href="{% url 'employer_dashboard' %}" style="display:inline-flex;align-items:center;gap:6px;color:rgba(255,255,255,0.6);text-decoration:none;font-size:13px;margin-bottom:12px;">
+            <i class="fas fa-arrow-left"></i> Dashboard
+        </a>
+        <h1>{{ job.title }}</h1>
+        <span>{{ applications.count }} application{{ applications.count|pluralize }} · {{ job.location }} · {{ job.get_job_type_display }}</span>
+    </div>
+</div>
+
+<div class="container applicants-page" style="padding-top:0;">
+    <div class="filter-tabs">
+        <a href="?" class="filter-tab {% if not request.GET.status %}active{% endif %}">All ({{ applications.count }})</a>
+        <a href="?status=applied" class="filter-tab {% if request.GET.status == 'applied' %}active{% endif %}">Applied</a>
+        <a href="?status=reviewing" class="filter-tab {% if request.GET.status == 'reviewing' %}active{% endif %}">Reviewing</a>
+        <a href="?status=shortlisted" class="filter-tab {% if request.GET.status == 'shortlisted' %}active{% endif %}">Shortlisted</a>
+        <a href="?status=selected" class="filter-tab {% if request.GET.status == 'selected' %}active{% endif %}">Selected</a>
+        <a href="?status=rejected" class="filter-tab {% if request.GET.status == 'rejected' %}active{% endif %}">Rejected</a>
+    </div>
+
+    {% if applications %}
+    {% for app in applications %}
+    {% if not request.GET.status or app.status == request.GET.status %}
+    <div class="applicant-card">
+        <div class="app-avatar">{{ app.candidate.first_name.0|default:app.candidate.username.0|upper }}</div>
+        <div class="app-main">
+            <h3>{{ app.candidate.get_full_name|default:app.candidate.username }}</h3>
+            <div class="email"><i class="fas fa-envelope"></i> {{ app.candidate.email }}
+                {% if app.candidate.phone %} · <i class="fas fa-phone"></i> {{ app.candidate.phone }}{% endif %}
+            </div>
+            {% if app.cover_letter %}
+            <div style="background:var(--surface);border-radius:8px;padding:12px;font-size:13px;color:var(--text);margin-top:8px;max-height:80px;overflow:hidden;">
+                {{ app.cover_letter|truncatechars:200 }}
+            </div>
+            {% endif %}
+            {% if app.candidate.candidate_profile.skills %}
+            <div class="app-skills">
+                {% for skill in app.candidate.candidate_profile.skills.split|slice:":6" %}
+                <span class="skill-pill">{{ skill }}</span>
+                {% endfor %}
+            </div>
+            {% endif %}
+            <div style="font-size:12px;color:var(--text-muted);margin-top:8px;">Applied {{ app.applied_at|date:"M d, Y" }}</div>
+        </div>
+        <div class="app-actions">
+            <span class="badge badge-{% if app.status == 'selected' %}green{% elif app.status == 'rejected' %}red{% elif app.status == 'shortlisted' %}purple{% elif app.status == 'reviewing' %}orange{% else %}blue{% endif %}">
+                {{ app.get_status_display }}
+            </span>
+            {% if app.resume %}
+            <a href="{{ app.resume.url }}" target="_blank" class="btn btn-outline btn-sm">
+                <i class="fas fa-file-pdf"></i> Resume
+            </a>
+            {% endif %}
+            <form method="POST" action="{% url 'update_application_status' app.id %}" class="status-form">
+                {% csrf_token %}
+                <select name="status" class="form-control" style="font-size:13px;padding:7px 10px;width:140px;">
+                    <option value="applied" {% if app.status == 'applied' %}selected{% endif %}>Applied</option>
+                    <option value="reviewing" {% if app.status == 'reviewing' %}selected{% endif %}>Reviewing</option>
+                    <option value="shortlisted" {% if app.status == 'shortlisted' %}selected{% endif %}>Shortlisted</option>
+                    <option value="selected" {% if app.status == 'selected' %}selected{% endif %}>Selected</option>
+                    <option value="rejected" {% if app.status == 'rejected' %}selected{% endif %}>Rejected</option>
+                </select>
+                <button type="submit" class="btn btn-primary btn-sm">Update</button>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+    {% endfor %}
+    {% else %}
+    <div style="text-align:center;padding:80px 0;color:var(--text-muted);">
+        <i class="fas fa-users" style="font-size:48px;opacity:0.3;"></i>
+        <p style="margin-top:16px;font-size:16px;">No applications received yet for this job.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

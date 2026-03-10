@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}JobPortal – Find Your Dream Career{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Clash+Display:wght@400;500;600;700&family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        :root {
+            --ink: #0a0a0f;
+            --ink-2: #1a1a2e;
+            --surface: #f8f7f4;
+            --surface-2: #efede8;
+            --accent: #ff4d00;
+            --accent-2: #ff8c42;
+            --green: #00c896;
+            --blue: #3b82f6;
+            --purple: #7c3aed;
+            --gold: #f59e0b;
+            --border: rgba(10,10,15,0.1);
+            --text: #2d2d3a;
+            --text-muted: #6b6b80;
+            --white: #ffffff;
+            --shadow: 0 4px 24px rgba(10,10,15,0.08);
+            --shadow-lg: 0 16px 48px rgba(10,10,15,0.14);
+            --radius: 16px;
+            --radius-sm: 10px;
+        }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--surface);
+            color: var(--text);
+            line-height: 1.6;
+            font-size: 15px;
+        }
+        h1,h2,h3,h4,h5 { font-family: 'Syne', sans-serif; line-height: 1.2; color: var(--ink); }
+
+        /* NAVBAR */
+        .navbar {
+            background: var(--white);
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            padding: 0;
+        }
+        .nav-inner {
+            max-width: 1280px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            padding: 0 24px;
+            height: 68px;
+            gap: 40px;
+        }
+        .nav-logo {
+            font-family: 'Syne', sans-serif;
+            font-weight: 800;
+            font-size: 22px;
+            color: var(--ink);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .nav-logo span { color: var(--accent); }
+        .nav-logo .dot {
+            width: 8px; height: 8px;
+            background: var(--accent);
+            border-radius: 50%;
+            display: inline-block;
+        }
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            list-style: none;
+            flex: 1;
+        }
+        .nav-links a {
+            padding: 8px 14px;
+            border-radius: 8px;
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        .nav-links a:hover, .nav-links a.active { color: var(--ink); background: var(--surface-2); }
+        .nav-actions { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            font-family: 'DM Sans', sans-serif;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-decoration: none;
+            border: none;
+            outline: none;
+        }
+        .btn-primary {
+            background: var(--ink);
+            color: var(--white);
+        }
+        .btn-primary:hover { background: var(--ink-2); transform: translateY(-1px); box-shadow: var(--shadow); }
+        .btn-accent {
+            background: var(--accent);
+            color: var(--white);
+        }
+        .btn-accent:hover { background: #e04400; transform: translateY(-1px); }
+        .btn-outline {
+            background: transparent;
+            color: var(--ink);
+            border: 1.5px solid var(--border);
+        }
+        .btn-outline:hover { border-color: var(--ink); background: var(--surface-2); }
+        .btn-ghost { background: transparent; color: var(--text-muted); padding: 8px 14px; }
+        .btn-ghost:hover { color: var(--ink); background: var(--surface-2); }
+        .btn-sm { padding: 7px 14px; font-size: 13px; }
+        .btn-lg { padding: 14px 28px; font-size: 15px; }
+
+        /* USER PILL */
+        .user-pill {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px 6px 6px;
+            border-radius: 100px;
+            border: 1.5px solid var(--border);
+            cursor: pointer;
+            transition: all 0.2s;
+            text-decoration: none;
+            color: var(--ink);
+        }
+        .user-pill:hover { border-color: var(--ink); background: var(--surface-2); }
+        .user-avatar {
+            width: 32px; height: 32px;
+            border-radius: 50%;
+            background: var(--ink);
+            color: var(--white);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        /* MESSAGES */
+        .messages-container {
+            max-width: 1280px;
+            margin: 12px auto 0;
+            padding: 0 24px;
+        }
+        .alert {
+            padding: 12px 18px;
+            border-radius: var(--radius-sm);
+            margin-bottom: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .alert-success { background: #d1fae5; color: #065f46; }
+        .alert-error { background: #fee2e2; color: #991b1b; }
+        .alert-warning { background: #fef3c7; color: #92400e; }
+        .alert-info { background: #dbeafe; color: #1e40af; }
+
+        /* MAIN CONTENT */
+        .main-content { min-height: calc(100vh - 68px - 280px); }
+        .container { max-width: 1280px; margin: 0 auto; padding: 0 24px; }
+        .container-sm { max-width: 900px; margin: 0 auto; padding: 0 24px; }
+
+        /* FOOTER */
+        footer {
+            background: var(--ink);
+            color: rgba(255,255,255,0.7);
+            padding: 64px 0 32px;
+            margin-top: 80px;
+        }
+        .footer-inner {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+        .footer-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr;
+            gap: 48px;
+            margin-bottom: 48px;
+        }
+        .footer-brand .logo { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; color: var(--white); }
+        .footer-brand .logo span { color: var(--accent); }
+        .footer-brand p { margin-top: 12px; font-size: 14px; line-height: 1.7; }
+        .footer-col h4 { color: var(--white); font-size: 14px; font-weight: 700; margin-bottom: 16px; letter-spacing: 0.05em; text-transform: uppercase; }
+        .footer-col a { display: block; color: rgba(255,255,255,0.6); text-decoration: none; font-size: 14px; margin-bottom: 8px; transition: color 0.2s; }
+        .footer-col a:hover { color: var(--white); }
+        .footer-bottom {
+            border-top: 1px solid rgba(255,255,255,0.1);
+            padding-top: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+        }
+
+        /* BADGE */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 10px;
+            border-radius: 100px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .badge-green { background: #d1fae5; color: #065f46; }
+        .badge-blue { background: #dbeafe; color: #1e40af; }
+        .badge-orange { background: #fed7aa; color: #9a3412; }
+        .badge-purple { background: #ede9fe; color: #5b21b6; }
+        .badge-red { background: #fee2e2; color: #991b1b; }
+        .badge-gray { background: var(--surface-2); color: var(--text-muted); }
+
+        /* CARD */
+        .card {
+            background: var(--white);
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+            padding: 24px;
+        }
+        .card:hover { box-shadow: var(--shadow); }
+
+        /* FORM STYLES */
+        .form-group { margin-bottom: 20px; }
+        .form-label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--ink);
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        .form-control {
+            width: 100%;
+            padding: 11px 14px;
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-size: 14px;
+            font-family: 'DM Sans', sans-serif;
+            color: var(--ink);
+            background: var(--white);
+            transition: border-color 0.2s;
+            outline: none;
+        }
+        .form-control:focus { border-color: var(--ink); }
+        .form-control::placeholder { color: var(--text-muted); }
+        select.form-control { cursor: pointer; }
+        textarea.form-control { resize: vertical; }
+        .form-hint { font-size: 12px; color: var(--text-muted); margin-top: 5px; }
+        .errorlist { list-style: none; }
+        .errorlist li { color: #dc2626; font-size: 12px; margin-top: 4px; }
+
+        /* SECTION */
+        .section { padding: 64px 0; }
+        .section-sm { padding: 40px 0; }
+        .section-title {
+            font-size: 36px;
+            font-weight: 800;
+            margin-bottom: 8px;
+        }
+        .section-subtitle { color: var(--text-muted); font-size: 16px; }
+
+        /* PAGE HEADER */
+        .page-header {
+            background: var(--white);
+            border-bottom: 1px solid var(--border);
+            padding: 40px 0;
+        }
+        .page-header h1 { font-size: 32px; font-weight: 800; }
+
+        /* TABLE */
+        .table { width: 100%; border-collapse: collapse; }
+        .table th {
+            text-align: left;
+            padding: 10px 16px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border);
+        }
+        .table td {
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--border);
+            font-size: 14px;
+        }
+        .table tr:last-child td { border-bottom: none; }
+        .table tr:hover td { background: var(--surface); }
+
+        /* STATUS COLORS */
+        .status-applied { color: #3b82f6; }
+        .status-reviewing { color: #f59e0b; }
+        .status-shortlisted { color: #8b5cf6; }
+        .status-selected { color: #10b981; }
+        .status-rejected { color: #ef4444; }
+
+        /* GRID */
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px; }
+        .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+
+        /* STAT CARD */
+        .stat-card {
+            background: var(--white);
+            border-radius: var(--radius);
+            padding: 24px;
+            border: 1px solid var(--border);
+        }
+        .stat-card .stat-value { font-size: 36px; font-weight: 800; font-family: 'Syne', sans-serif; }
+        .stat-card .stat-label { font-size: 13px; color: var(--text-muted); margin-top: 4px; font-weight: 500; }
+
+        @media (max-width: 768px) {
+            .footer-grid { grid-template-columns: 1fr 1fr; }
+            .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+            .nav-links { display: none; }
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-inner">
+            <a href="{% url 'home' %}" class="nav-logo">
+                Job<span>Portal</span><span class="dot"></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="{% url 'home' %}">Home</a></li>
+                <li><a href="{% url 'job_list' %}">Browse Jobs</a></li>
+                {% if user.is_authenticated and user.is_employer %}
+                <li><a href="{% url 'post_job' %}">Post a Job</a></li>
+                {% endif %}
+                <li><a href="{% url 'contact' %}">Contact</a></li>
+            </ul>
+            <div class="nav-actions">
+                {% if user.is_authenticated %}
+                    {% if user.is_candidate %}
+                    <a href="{% url 'saved_jobs' %}" class="btn btn-ghost btn-sm"><i class="fas fa-bookmark"></i></a>
+                    <a href="{% url 'candidate_dashboard' %}" class="user-pill">
+                        <div class="user-avatar">{{ user.first_name.0|default:user.username.0|upper }}</div>
+                        <span style="font-size:14px;font-weight:600;">{{ user.first_name|default:user.username }}</span>
+                    </a>
+                    {% elif user.is_employer %}
+                    <a href="{% url 'post_job' %}" class="btn btn-accent btn-sm"><i class="fas fa-plus"></i> Post Job</a>
+                    <a href="{% url 'employer_dashboard' %}" class="user-pill">
+                        <div class="user-avatar" style="background:var(--blue);">{{ user.first_name.0|default:user.username.0|upper }}</div>
+                        <span style="font-size:14px;font-weight:600;">Dashboard</span>
+                    </a>
+                    {% else %}
+                    <a href="{% url 'admin_dashboard' %}" class="user-pill">
+                        <div class="user-avatar" style="background:var(--purple);">A</div>
+                        <span style="font-size:14px;font-weight:600;">Admin</span>
+                    </a>
+                    {% endif %}
+                    <a href="{% url 'logout' %}" class="btn btn-ghost btn-sm"><i class="fas fa-sign-out-alt"></i></a>
+                {% else %}
+                    <a href="{% url 'login' %}" class="btn btn-outline btn-sm">Log In</a>
+                    <a href="{% url 'register_candidate' %}" class="btn btn-primary btn-sm">Sign Up</a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    {% if messages %}
+    <div class="messages-container">
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags }}">
+            {% if message.tags == 'success' %}<i class="fas fa-check-circle"></i>
+            {% elif message.tags == 'error' %}<i class="fas fa-exclamation-circle"></i>
+            {% else %}<i class="fas fa-info-circle"></i>{% endif %}
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer>
+        <div class="footer-inner">
+            <div class="footer-grid">
+                <div class="footer-brand">
+                    <div class="logo">Job<span>Portal</span></div>
+                    <p>Connecting talented professionals with great companies. Find your dream job or hire the perfect candidate today.</p>
+                </div>
+                <div class="footer-col">
+                    <h4>For Candidates</h4>
+                    <a href="{% url 'job_list' %}">Browse Jobs</a>
+                    <a href="{% url 'register_candidate' %}">Create Profile</a>
+                    <a href="{% url 'saved_jobs' %}">Saved Jobs</a>
+                </div>
+                <div class="footer-col">
+                    <h4>For Employers</h4>
+                    <a href="{% url 'register_employer' %}">Post a Job</a>
+                    <a href="{% url 'employer_dashboard' %}">Dashboard</a>
+                </div>
+                <div class="footer-col">
+                    <h4>Company</h4>
+                    <a href="{% url 'contact' %}">Contact Us</a>
+                    <a href="#">About</a>
+                    <a href="#">Privacy Policy</a>
+                    <a href="#">Terms of Service</a>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <span>© 2024 JobPortal. All rights reserved.</span>
+                <span>Built with Django & ❤️</span>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>

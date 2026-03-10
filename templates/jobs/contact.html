@@ -1,0 +1,101 @@
+{% extends 'base.html' %}
+{% block title %}Contact Us – JobPortal{% endblock %}
+{% block extra_css %}
+<style>
+    .contact-page { padding: 64px 0 80px; }
+    .contact-grid { display: grid; grid-template-columns: 1fr 1.4fr; gap: 48px; max-width: 960px; margin: 0 auto; }
+    .contact-info h2 { font-size: 32px; font-weight: 800; margin-bottom: 16px; }
+    .contact-info p { color: var(--text-muted); font-size: 16px; line-height: 1.7; margin-bottom: 32px; }
+    .contact-item { display: flex; gap: 16px; align-items: flex-start; margin-bottom: 24px; }
+    .contact-item .icon { width: 44px; height: 44px; border-radius: 12px; background: var(--surface-2); display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+    .contact-item h4 { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+    .contact-item p { font-size: 14px; color: var(--text-muted); margin: 0; }
+    .form-card { background: var(--white); border: 1px solid var(--border); border-radius: 24px; padding: 40px; }
+    .form-card h3 { font-size: 22px; font-weight: 800; margin-bottom: 24px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="contact-page">
+    <div class="container">
+        <div style="text-align:center;margin-bottom:56px;">
+            <div class="badge badge-green" style="margin-bottom:12px;">Get In Touch</div>
+            <h1 style="font-size:40px;font-weight:800;">We'd love to hear from you</h1>
+            <p style="color:var(--text-muted);font-size:16px;margin-top:8px;">Whether you're a candidate or employer, we're here to help.</p>
+        </div>
+        <div class="contact-grid">
+            <div class="contact-info">
+                <div class="contact-item">
+                    <div class="contact-item icon" style="background:#dbeafe;color:var(--blue);">
+                        <i class="fas fa-envelope"></i>
+                    </div>
+                    <div>
+                        <h4>Email Us</h4>
+                        <p>support@jobportal.com</p>
+                    </div>
+                </div>
+                <div class="contact-item">
+                    <div class="contact-item icon" style="background:#d1fae5;color:var(--green);">
+                        <i class="fas fa-phone"></i>
+                    </div>
+                    <div>
+                        <h4>Call Us</h4>
+                        <p>+1 (555) 123-4567</p>
+                    </div>
+                </div>
+                <div class="contact-item">
+                    <div class="contact-item icon" style="background:#ede9fe;color:var(--purple);">
+                        <i class="fas fa-map-marker-alt"></i>
+                    </div>
+                    <div>
+                        <h4>Visit Us</h4>
+                        <p>123 Business Ave, San Francisco, CA 94105</p>
+                    </div>
+                </div>
+                <div class="contact-item">
+                    <div class="contact-item icon" style="background:#fed7aa;color:#9a3412;">
+                        <i class="fas fa-clock"></i>
+                    </div>
+                    <div>
+                        <h4>Business Hours</h4>
+                        <p>Monday – Friday: 9am – 6pm PST</p>
+                    </div>
+                </div>
+            </div>
+            <div class="form-card">
+                <h3>Send a Message</h3>
+                <form method="POST">
+                    {% csrf_token %}
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+                        <div class="form-group">
+                            <label class="form-label">Your Name</label>
+                            <input type="text" class="form-control" placeholder="John Doe" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Email Address</label>
+                            <input type="email" class="form-control" placeholder="john@example.com" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Subject</label>
+                        <select class="form-control">
+                            <option>General Inquiry</option>
+                            <option>Technical Support</option>
+                            <option>Employer Inquiry</option>
+                            <option>Report an Issue</option>
+                            <option>Partnership</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Message</label>
+                        <textarea class="form-control" rows="5" placeholder="Tell us how we can help..." required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-lg" style="width:100%;justify-content:center;">
+                        <i class="fas fa-paper-plane"></i> Send Message
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

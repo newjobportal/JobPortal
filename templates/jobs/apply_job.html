@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+{% block title %}Apply for {{ job.title }} – JobPortal{% endblock %}
+{% block extra_css %}
+<style>
+    .apply-page { max-width: 720px; margin: 0 auto; padding: 48px 24px 80px; }
+    .job-preview { background: var(--ink); border-radius: var(--radius); padding: 28px; margin-bottom: 28px; color: #fff; display: flex; gap: 20px; align-items: center; }
+    .job-preview-logo { width: 60px; height: 60px; border-radius: 14px; background: rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: center; font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; flex-shrink: 0; }
+    .job-preview h2 { font-size: 20px; color: #fff; margin-bottom: 4px; }
+    .job-preview span { color: rgba(255,255,255,0.6); font-size: 14px; }
+    .form-card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 32px; }
+    .form-card h3 { font-size: 20px; font-weight: 700; margin-bottom: 24px; }
+    .upload-box {
+        border: 2px dashed var(--border);
+        border-radius: var(--radius-sm);
+        padding: 32px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    .upload-box:hover { border-color: var(--ink); background: var(--surface); }
+    .upload-box input { display: none; }
+    .upload-box label { cursor: pointer; display: block; }
+    .upload-icon { font-size: 32px; color: var(--text-muted); margin-bottom: 12px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="apply-page">
+    <a href="{% url 'job_detail' job.id %}" style="display:inline-flex;align-items:center;gap:6px;color:var(--text-muted);text-decoration:none;font-size:14px;margin-bottom:20px;">
+        <i class="fas fa-arrow-left"></i> Back to Job
+    </a>
+
+    <div class="job-preview">
+        <div class="job-preview-logo">{{ job.company_name.0|upper }}</div>
+        <div>
+            <h2>{{ job.title }}</h2>
+            <span>{{ job.company_name }} · {{ job.location }} · {{ job.get_job_type_display }}</span>
+        </div>
+        <div style="margin-left:auto;text-align:right;">
+            <div style="font-size:20px;font-weight:800;color:var(--accent);">{{ job.get_salary_display }}</div>
+        </div>
+    </div>
+
+    <div class="form-card">
+        <h3><i class="fas fa-paper-plane" style="color:var(--accent);"></i> Submit Application</h3>
+
+        {% if user.candidate_profile.resume %}
+        <div style="background:var(--surface-2);border-radius:var(--radius-sm);padding:14px 16px;margin-bottom:20px;display:flex;align-items:center;gap:10px;font-size:14px;">
+            <i class="fas fa-file-pdf" style="color:var(--accent);font-size:18px;"></i>
+            <span>Your profile resume will be used: <strong>{{ user.candidate_profile.resume.name|slice:"8:" }}</strong></span>
+            <span style="color:var(--text-muted);">(You can upload a new one below)</span>
+        </div>
+        {% endif %}
+
+        <form method="POST" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="form-group">
+                <label class="form-label">Resume / CV</label>
+                <div class="upload-box">
+                    <label for="resume-input">
+                        <div class="upload-icon"><i class="fas fa-cloud-upload-alt"></i></div>
+                        <div style="font-weight:600;margin-bottom:4px;">Click to upload your resume</div>
+                        <div style="font-size:13px;color:var(--text-muted);">PDF, DOC, DOCX (max 5MB)</div>
+                    </label>
+                    <input type="file" id="resume-input" name="resume" accept=".pdf,.doc,.docx">
+                </div>
+                <div id="file-name" style="font-size:13px;color:var(--green);margin-top:8px;display:none;">
+                    <i class="fas fa-check"></i> <span></span>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Cover Letter <span style="color:var(--text-muted);font-weight:400;">(optional)</span></label>
+                <textarea name="cover_letter" class="form-control" rows="6" placeholder="Tell the employer why you're the perfect fit for this role. Highlight your relevant experience and skills..."></textarea>
+            </div>
+
+            <div style="display:flex;gap:12px;">
+                <a href="{% url 'job_detail' job.id %}" class="btn btn-outline btn-lg">Cancel</a>
+                <button type="submit" class="btn btn-accent btn-lg" style="flex:1;justify-content:center;">
+                    <i class="fas fa-paper-plane"></i> Submit Application
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+document.getElementById('resume-input').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    const display = document.getElementById('file-name');
+    if (file) {
+        display.style.display = 'block';
+        display.querySelector('span').textContent = file.name;
+    }
+});
+</script>
+{% endblock %}
